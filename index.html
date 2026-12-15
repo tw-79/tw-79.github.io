@@ -6,137 +6,177 @@
 <title>Thomas Wang · Full-stack software engineer</title>
 <meta name="description" content="Full-stack software engineer building AI and market-data systems. Case studies: an enterprise RAG assistant, a trading research platform, and a sermon search engine.">
 <link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
 </head>
-<body>
+<body class="home">
 
 <header class="site-head">
-  <div class="wrap bar">
+  <div class="wrap wide bar">
     <a class="name" href="./">Thomas Wang</a>
     <ul class="links">
       <li><a href="#projects">Projects</a></li>
       <li><a href="#experience">Experience</a></li>
-      <li><a href="https://github.com/tw-79">GitHub</a></li>
-      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
-      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#contact">Contact</a></li>
+      <li><button class="theme-btn" type="button" aria-label="Switch between dark and light theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button></li>
     </ul>
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap wide">
 
   <div class="hero">
-    <h1>Thomas Wang</h1>
-    <p class="role">Full-stack software engineer · AI and market-data systems</p>
-    <p class="hook">I build retrieval and data systems end to end and run them in production: an AI assistant over 200,000+ internal pages at Albertsons, a trading research platform on tick data, and a search engine over 630 hours of sermons.</p>
-    <div class="cta">
-      <a class="btn primary" href="#projects">See the projects</a>
-      <a class="btn" href="https://github.com/tw-79">GitHub</a>
-      <a class="btn" href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a>
-      <a class="btn" href="mailto:twan92537@gmail.com">Email me</a>
+    <div>
+      <span class="pill"><span class="dot" aria-hidden="true"></span>Open to opportunities</span>
+      <h1><span>Hello, I'm</span>Thomas Wang</h1>
+      <p class="role">Full-stack software engineer building <b>AI and market-data systems</b></p>
+      <p class="hook">I build retrieval and data systems end to end and run them in production, from the database to the web page.</p>
+      <div class="cta">
+        <a class="btn primary" href="#projects">View my work</a>
+        <a class="btn" href="mailto:twan92537@gmail.com">Email me</a>
+      </div>
+      <div class="social">
+        <a href="https://github.com/tw-79" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.7-1.28-1.7-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.7 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg></a>
+        <a href="https://www.linkedin.com/in/ThomasWang379" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4v11.25H3zM9.5 9.75h3.8v1.6h.05c.53-1 1.83-1.9 3.75-1.9 4 0 4.9 2.5 4.9 5.9V21h-4v-5c0-1.3-.03-2.95-1.85-2.95-1.85 0-2.15 1.4-2.15 2.85V21h-4z"/></svg></a>
+        <a href="mailto:twan92537@gmail.com" aria-label="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></a>
+      </div>
     </div>
+    <aside class="hero-panel" aria-label="Work in numbers">
+      <h2>Work in numbers</h2>
+      <ul class="stats">
+        <li><b>200,000+</b>wiki pages behind the Albertsons AI assistant</li>
+        <li><b>26,000</b>lines of Python in the trading platform</li>
+        <li><b>630 hours</b>of sermons transcribed and searchable</li>
+        <li><b>3</b>systems in daily use</li>
+      </ul>
+    </aside>
   </div>
 
   <section id="projects">
     <h2>Featured projects</h2>
     <p class="lede">Each one has a case study: the problem, the design and its trade-offs, the hardest bug, and the result.</p>
+    <div class="grid three">
 
-    <article class="card">
-      <h3><a href="projects/alchemist.html">Alchemist: AI architecture assistant</a></h3>
-      <p>Answers architecture questions from 200,000+ Confluence pages using open-source models on a local machine, so company data never leaves the network. Built on a three-engineer team during my Albertsons internship.</p>
-      <ul class="stack"><li>Python</li><li>React</li><li>Hybrid RAG</li><li>Knowledge graph</li><li>PostgreSQL + pgvector</li><li>Ollama</li></ul>
-      <ul class="facts">
-        <li><b>200,000+</b>pages in the source wiki</li>
-        <li><b>2 min → 35 s</b>response time</li>
-        <li><b>0</b>data sent outside the network</li>
+      <article class="card project">
+        <div class="thumb" aria-hidden="true"><div class="glyph">question
+  ├─ vector search ──┐
+  ├─ keyword search ─┼─ fuse ─ answer
+  └─ knowledge graph ┘
+local models · no data leaves</div></div>
+        <div class="body">
+          <h3><a href="projects/alchemist.html">Alchemist: AI architecture assistant</a></h3>
+          <p>Answers architecture questions from 200,000+ Confluence pages on local open-source models. Built on a three-engineer team at Albertsons.</p>
+          <ul class="stack"><li>Python</li><li>React</li><li>Hybrid RAG</li><li>pgvector</li><li>Ollama</li></ul>
+          <a class="more" href="projects/alchemist.html">Read the case study →</a>
+        </div>
+      </article>
+
+      <article class="card project">
+        <div class="thumb"><img src="assets/macro-chart.png" alt="Line chart from the platform comparing stock indexes, Treasury yields and oil" loading="lazy"></div>
+        <div class="body">
+          <h3><a href="projects/trading-platform.html">Trading research platform</a></h3>
+          <p>Scans tick data after each close, classifies large off-exchange trades as buys or sells, and keeps a labelled dataset for backtests. Read-only by design.</p>
+          <ul class="stack"><li>Python</li><li>FastAPI</li><li>SQLite</li><li>JavaScript</li><li>MCP</li></ul>
+          <a class="more" href="projects/trading-platform.html">Read the case study →</a>
+        </div>
+      </article>
+
+      <article class="card project">
+        <div class="thumb" aria-hidden="true"><div class="glyph">audio ─ transcript ─ card
+                      │
+        quote within ±90 s?
+          yes → keep + link
+          no  → reject</div></div>
+        <div class="body">
+          <h3><a href="projects/sermon-search.html">Sermon search and Q&amp;A</a></h3>
+          <p>Searches 14 years of sermons by meaning, in Chinese or English. Every citation links to the exact second and is checked against the transcript.</p>
+          <ul class="stack"><li>Python</li><li>Flask</li><li>FTS5</li><li>Embeddings</li><li>Whisper</li></ul>
+          <a class="more" href="projects/sermon-search.html">Read the case study →</a>
+        </div>
+      </article>
+
+    </div>
+
+    <div class="card narrow" style="margin-top:1.25rem">
+      <ul class="rows">
+        <li>
+          <h3><a href="https://tw-79.github.io/QQQ-regression">Stock return regression analysis</a></h3>
+          <p>Ordinary least squares on five years of QQQ data, with ANOVA, a partial F-test, VIF and residual diagnostics. Found a statistically significant mean-reversion effect (p &lt; 0.001). Python, statsmodels.</p>
+        </li>
+        <li>
+          <h3>Income classification model</h3>
+          <p>Logistic regression on 30,000+ census records with BIC backward selection and influence diagnostics; 80.5% classification accuracy. R.</p>
+        </li>
       </ul>
-      <a class="more" href="projects/alchemist.html">Read the case study →</a>
-    </article>
-
-    <article class="card">
-      <h3><a href="projects/trading-platform.html">Trading research platform</a></h3>
-      <p>A read-only decision platform I use every trading day: it scans tick data after the close, classifies large off-exchange trades as buys or sells, and keeps a labelled dataset for backtests. It cannot place orders by design.</p>
-      <ul class="stack"><li>Python</li><li>FastAPI</li><li>SQLite</li><li>JavaScript</li><li>Claude API</li><li>MCP</li><li>launchd</li></ul>
-      <ul class="facts">
-        <li><b>26,000</b>lines of Python</li>
-        <li><b>112</b>API routes</li>
-        <li><b>40,889</b>labelled ticker-days</li>
-      </ul>
-      <a class="more" href="projects/trading-platform.html">Read the case study →</a>
-    </article>
-
-    <article class="card">
-      <h3><a href="projects/sermon-search.html">Sermon search and Q&amp;A</a></h3>
-      <p>Lets a church search 14 years of sermons by meaning, in Chinese or English. Every answer cites the speaker, date and exact second of the video, and a mechanical check rejects any citation the transcript does not support.</p>
-      <ul class="stack"><li>Python</li><li>Flask</li><li>SQLite FTS5</li><li>Embeddings</li><li>Whisper</li><li>Claude API</li></ul>
-      <ul class="facts">
-        <li><b>630 hours</b>of audio transcribed</li>
-        <li><b>32,797</b>searchable passages</li>
-        <li><b>3</b>languages in the interface</li>
-      </ul>
-      <a class="more" href="projects/sermon-search.html">Read the case study →</a>
-    </article>
-  </section>
-
-  <section id="other">
-    <h2>Other work</h2>
-    <ul class="rows">
-      <li>
-        <h3><a href="https://tw-79.github.io/QQQ-regression">Stock return regression analysis</a></h3>
-        <p>Ordinary least squares on five years of QQQ data, with ANOVA, a partial F-test, VIF and residual diagnostics. Found a statistically significant mean-reversion effect (p &lt; 0.001). Python, statsmodels.</p>
-      </li>
-      <li>
-        <h3>Income classification model</h3>
-        <p>Logistic regression on 30,000+ census records with BIC backward selection and influence diagnostics (Cook's distance, leverage); 80.5% classification accuracy. R.</p>
-      </li>
-    </ul>
+    </div>
   </section>
 
   <section id="experience">
     <h2>Experience</h2>
-    <ul class="rows">
-      <li>
-        <h3>Software Engineering Intern, AI Platform · Albertsons Companies</h3>
-        <span class="when">June to September 2026 · Enterprise Architecture Group</span>
-        <p>Built the retrieval system, knowledge graph and production data path for Alchemist on a three-engineer team.</p>
-      </li>
-      <li>
-        <h3>Director of Finance &amp; External Relations · Machine Learning Student Network, UC Davis</h3>
+    <p class="lede">An AI platform internship, plus finance leadership roles on campus and in the community.</p>
+    <div class="narrow">
+      <article class="card job">
+        <div class="job-top">
+          <div><h3>Software Engineering Intern, AI Platform</h3><span class="org">Albertsons Companies · Enterprise Architecture Group</span></div>
+          <span class="when">June to September 2026</span>
+        </div>
+        <p>Built the retrieval system, knowledge graph and production data path for Alchemist, an internal AI assistant, on a three-engineer team.</p>
+        <ul class="stack"><li>Python</li><li>React</li><li>PostgreSQL</li><li>pgvector</li><li>Ollama</li></ul>
+      </article>
+      <article class="card job">
+        <div class="job-top">
+          <div><h3>Director of Finance &amp; External Relations</h3><span class="org">Machine Learning Student Network · UC Davis</span></div>
+        </div>
         <p>Manage the organization's budget and sponsorships, and report to the board.</p>
-      </li>
-      <li>
-        <h3>Finance Team Lead · church volunteer</h3>
-        <span class="when">June 2023 to present</span>
+      </article>
+      <article class="card job">
+        <div class="job-top">
+          <div><h3>Finance Team Lead</h3><span class="org">Church volunteer</span></div>
+          <span class="when">June 2023 to present</span>
+        </div>
         <p>Lead a three-person committee that budgets three annual events for 2,500+ attendees.</p>
-      </li>
-      <li>
-        <h3>B.S. Data Science, minor in Accounting · University of California, Davis</h3>
-        <span class="when">Expected June 2027</span>
-      </li>
-    </ul>
+      </article>
+      <article class="card job">
+        <div class="job-top">
+          <div><h3>B.S. Data Science, minor in Accounting</h3><span class="org">University of California, Davis</span></div>
+          <span class="when">Expected June 2027</span>
+        </div>
+      </article>
+    </div>
   </section>
 
   <section id="skills">
-    <h2>Skills</h2>
-    <dl class="skills">
-      <dt>Languages</dt><dd>Python, SQL, JavaScript, R</dd>
-      <dt>Backend and data</dt><dd>FastAPI, Flask, Node/Express, SQLite (FTS5), PostgreSQL + pgvector, pandas, NumPy, REST and server-sent events</dd>
-      <dt>AI systems</dt><dd>Hybrid retrieval (keyword + vector), embeddings, knowledge graphs, tool-using LLM agents, MCP servers, local models with Ollama, output verification</dd>
-      <dt>Frontend</dt><dd>React, plain HTML/CSS/JavaScript, charts in SVG</dd>
-      <dt>Operations</dt><dd>Self-hosted services on macOS (launchd), private networking with Tailscale, Git</dd>
-      <dt>Languages spoken</dt><dd>English and Mandarin Chinese</dd>
-    </dl>
+    <h2>Technical skills</h2>
+    <p class="lede">What I have used to build and run the projects above.</p>
+    <div class="grid three">
+      <div class="card skill"><h3>Languages</h3><ul class="stack"><li>Python</li><li>SQL</li><li>JavaScript</li><li>R</li></ul></div>
+      <div class="card skill"><h3>Backend and data</h3><ul class="stack"><li>FastAPI</li><li>Flask</li><li>Node/Express</li><li>SQLite FTS5</li><li>PostgreSQL</li><li>pgvector</li><li>pandas</li><li>NumPy</li></ul></div>
+      <div class="card skill"><h3>AI systems</h3><ul class="stack"><li>Hybrid retrieval</li><li>Embeddings</li><li>Knowledge graphs</li><li>LLM agents</li><li>MCP servers</li><li>Ollama</li></ul></div>
+      <div class="card skill"><h3>Frontend</h3><ul class="stack"><li>React</li><li>HTML/CSS</li><li>SVG charts</li><li>Server-sent events</li></ul></div>
+      <div class="card skill"><h3>Operations</h3><ul class="stack"><li>launchd services</li><li>Tailscale</li><li>Git</li><li>Self-hosting</li></ul></div>
+      <div class="card skill"><h3>Statistics</h3><ul class="stack"><li>Regression</li><li>Classification</li><li>Backtesting</li><li>statsmodels</li></ul></div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <h2>Let's work together</h2>
+    <p class="lede">The fastest way to reach me is email. I speak English and Mandarin Chinese.</p>
+    <div class="grid three">
+      <a class="card contact" href="mailto:twan92537@gmail.com"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span>Email<small>twan92537@gmail.com</small></span></a>
+      <a class="card contact" href="https://www.linkedin.com/in/ThomasWang379"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4v11.25H3zM9.5 9.75h3.8v1.6h.05c.53-1 1.83-1.9 3.75-1.9 4 0 4.9 2.5 4.9 5.9V21h-4v-5c0-1.3-.03-2.95-1.85-2.95-1.85 0-2.15 1.4-2.15 2.85V21h-4z"/></svg></span><span>LinkedIn<small>ThomasWang379</small></span></a>
+      <a class="card contact" href="https://github.com/tw-79"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.7-1.28-1.7-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.7 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg></span><span>GitHub<small>tw-79</small></span></a>
+    </div>
   </section>
 
 </main>
 
 <footer class="site-foot">
-  <div class="wrap bar">
-    <span>Thomas Wang</span>
-    <ul class="links">
-      <li><a href="https://github.com/tw-79">GitHub</a></li>
-      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
-      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
-    </ul>
+  <div class="wrap">
+    <span class="name">Thomas Wang</span>
+    Full-stack software engineer · AI and market-data systems
   </div>
 </footer>
 
