@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alchemist: AI architecture assistant · Thomas Wang</title>
+<meta name="description" content="Case study: an internal AI assistant that answers architecture questions from 200,000+ Confluence pages using local open-source models.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="name" href="../">Thomas Wang</a>
+    <ul class="links">
+      <li><a href="../#projects">Projects</a></li>
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="case-head">
+    <a class="crumb" href="../#projects">← All projects</a>
+    <h1>Alchemist: AI architecture assistant</h1>
+    <p class="lede">An internal assistant that answers questions about a large company's systems from its own documentation. Built on a three-engineer team during my summer 2026 internship in the Enterprise Architecture Group at Albertsons Companies.</p>
+    <ul class="stack"><li>Python</li><li>React</li><li>Node/Express</li><li>Hybrid RAG</li><li>Knowledge graph</li><li>PostgreSQL + pgvector</li><li>SQLite FTS5</li><li>Ollama</li></ul>
+    <ul class="facts">
+      <li><b>200,000+</b>Confluence pages in scope</li>
+      <li><b>2 min → 35 s</b>response time</li>
+      <li><b>1,316</b>entities in the knowledge graph</li>
+      <li><b>0</b>data sent outside the network</li>
+    </ul>
+    <p class="note">This was built for an employer, so there is no code or screenshot here. The page describes the design and my part in it, using only general technical detail.</p>
+  </div>
+
+  <section>
+    <h2>The problem</h2>
+    <p>Architects answer the same questions over and over: which system owns this data, what depends on that service, where is the current design. The answers exist in the company wiki, but across more than 200,000 pages of mixed age and quality, with heavy use of internal acronyms that ordinary search handles badly.</p>
+    <p>Sending that documentation to an outside AI service was not acceptable. The assistant had to run on open-source models inside the company network.</p>
+  </section>
+
+  <section>
+    <h2>Architecture and trade-offs</h2>
+    <ol class="flow">
+      <li><b>Curate</b><span>Rule-based screening plus a local AI judge filter the wiki into a clean knowledge base; every removal is logged and reversible</span></li>
+      <li><b>Index</b><span>Each page goes into a vector index for meaning and a keyword index for exact terms</span></li>
+      <li><b>Knowledge graph</b><span>Systems and their dependencies extracted from the documentation, with the source recorded for every fact</span></li>
+      <li><b>Retrieve</b><span>Vector and keyword results fused; the graph adds pages about related systems</span></li>
+      <li><b>Answer</b><span>A local model writes the answer from the retrieved pages, shown in a React app with a live diagram editor</span></li>
+    </ol>
+    <div class="scroll">
+    <table>
+      <tr><th>Decision</th><th>Why</th><th>What it costs</th></tr>
+      <tr><td>Local open-source models</td><td>Company data never leaves the network, and there is no per-question fee.</td><td>Slower and less capable than hosted models, so retrieval has to do more of the work.</td></tr>
+      <tr><td>Keyword search alongside vector search</td><td>Vector search understands plain-English questions but misses internal acronyms; keyword search is the reverse.</td><td>Two indexes and a fusion step.</td></tr>
+      <tr><td>Shortcut answers for common questions</td><td>Many questions have a fixed, known answer. Answering those directly skips the slow model call.</td><td>Each shortcut has to be defined and maintained.</td></tr>
+      <tr><td>SQLite first, PostgreSQL for production</td><td>SQLite made development fast on one laptop. The production path uses PostgreSQL with pgvector, switched by one setting.</td><td>Two storage backends to keep behaving the same.</td></tr>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>What I built</h2>
+    <ul>
+      <li><b>The data filtering pipeline</b> that reduces the wiki to a trustworthy knowledge base, tested on about 2,000 pages.</li>
+      <li><b>The hybrid retrieval system</b>, combining embedding search with BM25 keyword search, plus the shortcut answers that cut response time from about 2 minutes to about 35 seconds.</li>
+      <li><b>The knowledge graph</b> of 1,316 entities and 968 typed relationships, and the query expansion that uses it.</li>
+      <li><b>The production data path</b>: the PostgreSQL + pgvector backend, and a guarded way to write back to Confluence in which edits only insert, a second independent parser verifies the result, and a checksum catches concurrent changes.</li>
+      <li>Parts of the Python backend, the React web app and the diagram editor.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Hardest challenge: good pages found, then thrown away</h2>
+    <p>Answers were sometimes wrong even when the right page ranked first. Profiling showed why. To fit the model's input limit, retrieved pages were being cut to a fixed length, which discarded 89% of the top-ranked page while leaving more than 40% of the model's input space unused.</p>
+    <p>I redesigned how that space is allocated across the retrieved sources. I also exposed what each search method contributed to an answer, so a user can see where it came from and judge whether to trust it.</p>
+  </section>
+
+  <section>
+    <h2>Result</h2>
+    <ul>
+      <li>A working assistant over the company's architecture documentation, running entirely on local models.</li>
+      <li>Response time down from about 2 minutes to about 35 seconds for common questions.</li>
+      <li>A PostgreSQL storage backend and a guarded write path for production use.</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap bar">
+    <span>Thomas Wang</span>
+    <ul class="links">
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

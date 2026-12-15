@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sermon search and Q&amp;A · Thomas Wang</title>
+<meta name="description" content="Case study: a search and question-answering system over 630 hours of Chinese-language sermons, with citations checked against the transcript.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="name" href="../">Thomas Wang</a>
+    <ul class="links">
+      <li><a href="../#projects">Projects</a></li>
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="case-head">
+    <a class="crumb" href="../#projects">← All projects</a>
+    <h1>Sermon search and Q&amp;A</h1>
+    <p class="lede">A church had 14 years of sermon videos and no way to find anything in them. This system lets members ask a question and get an answer that links to the exact second it was said.</p>
+    <ul class="stack"><li>Python</li><li>Flask</li><li>SQLite FTS5</li><li>multilingual-e5 embeddings</li><li>faster-whisper</li><li>Claude API</li><li>Tailscale</li></ul>
+    <ul class="facts">
+      <li><b>484</b>videos indexed</li>
+      <li><b>630 hours</b>of audio transcribed</li>
+      <li><b>32,797</b>searchable passages</li>
+      <li><b>6,826</b>Bible references extracted</li>
+      <li><b>12</b>tools for the AI agent</li>
+      <li><b>3</b>interface languages</li>
+    </ul>
+    <p class="note">The source is private: it contains the church's transcripts and its members' names. The excerpts below are copied from it and trimmed, with comments translated from Chinese. The church is not named here.</p>
+  </div>
+
+  <section>
+    <h2>The problem</h2>
+    <p>The sermons were on YouTube with titles and dates, and nothing else. Finding the sermon where a speaker covered a particular theme or Bible character meant remembering the year or watching hours of video.</p>
+    <p>An AI summary alone would not do either. In this setting a made-up Bible reference or a quote the pastor never said is worse than no answer, so every claim had to be traceable to the recording.</p>
+  </section>
+
+  <section>
+    <h2>Architecture and trade-offs</h2>
+    <ol class="flow">
+      <li><b>Transcribe</b><span>faster-whisper large-v3 on a GPU PC, about 14 times faster than real time</span></li>
+      <li><b>Extract a structured card per sermon</b><span>An LLM writes topic, outline, Bible references and people as JSON, each with a quote and a timestamp</span></li>
+      <li><b>Verify mechanically</b><span>Code checks every reference and quote against the transcript; failures are dropped</span></li>
+      <li><b>Index</b><span>Passages of about 300 characters or 60 seconds, in a keyword index and as 1,024-number embeddings</span></li>
+      <li><b>Search and answer</b><span>Three result lists fused into one; a Claude agent with 12 tools writes the answer with citations</span></li>
+      <li><b>Serve</b><span>Flask site with streaming answers on a Mac mini, reachable only over a private network</span></li>
+    </ol>
+    <div class="scroll">
+    <table>
+      <tr><th>Decision</th><th>Why</th><th>What it costs</th></tr>
+      <tr><td>Keyword index on character pairs</td><td>Chinese has no spaces, and SQLite's three-character tokenizer could not find two-character words, which are most of the vocabulary.</td><td>A larger index, and a filter is needed to drop matches made of filler characters.</td></tr>
+      <tr><td>Vectors in SQLite, searched with NumPy</td><td>At 33,000 passages a full scan takes about 10 ms. A vector database would add a service to run for no gain.</td><td>Would not scale to millions of passages.</td></tr>
+      <tr><td>Keyword and meaning search together</td><td>Names and Bible books need exact matches; themes need meaning. Neither alone was good enough.</td><td>Two indexes to build and keep in step.</td></tr>
+      <tr><td>GPU machine builds, small server serves</td><td>Transcription needs a GPU for a few hours; serving does not. The finished database ships as one file.</td><td>A release step between the two machines.</td></tr>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Combining three kinds of search</h2>
+    <p>The three searches return scores that cannot be compared: keyword scores are negative numbers and similarity scores run from 0 to 1. Reciprocal Rank Fusion sidesteps that by using only the position of each result in its list.</p>
+    <p class="file">s6_search.py (excerpt)</p>
+<pre><code>def search(q, limit=10, speaker=None, vector=True, device="auto", kind=None):
+    """Hybrid retrieval: card keywords + transcript keywords + transcript meaning,
+    fused with RRF and grouped per sermon.
+
+    RRF (Reciprocal Rank Fusion): each list gives its n-th result 1/(60+n) points.
+    The three lists never need a common score scale (bm25 is negative, cosine
+    similarity is 0 to 1), so no list wins just because its numbers are bigger.
+    Falls back to the two keyword lists when no vectors are loaded."""
+    K = 60
+    fused = {}
+    ...
+    for rank, r in enumerate(search_cards(q, 30, speaker, kind)):
+        e = bucket(r, r.get("topic"))
+        e["score"] += 1.0 / (K + rank + 1)
+        e["why"].add("card")
+    for rank, r in enumerate(search_chunks(q, 60, speaker, kind)):
+        e = bucket(r)
+        e["score"] += 1.0 / (K + rank + 1)
+        add_hit(e, r, "keyword")
+    if vector and has_vectors():
+        for rank, r in enumerate(search_vector(q, 60, speaker, device, kind)):
+            e = bucket(r)
+            e["score"] += 1.0 / (K + rank + 1)
+            add_hit(e, r, "meaning")
+
+    out = sorted(fused.values(), key=lambda x: -x["score"])[:limit]</code></pre>
+  </section>
+
+  <section>
+    <h2>Hardest challenge: stopping made-up citations</h2>
+    <p>The model that writes each sermon's card sometimes cited a verse that was never read, or attached a real quote to the wrong minute. Asking the model to be careful does not fix that. So every card passes a check written in ordinary code, whichever model produced it.</p>
+    <p>Each reference must name a real book and a chapter that exists, and must carry a quote. The quote has to appear in the transcript within 90 seconds of the claimed time. The transcript itself has about 5% wrong characters, so the match is fuzzy, and when the quote is found the timestamp is corrected to where it really is.</p>
+    <p class="file">card_check.py (excerpt)</p>
+<pre><code>WINDOW = 90          # evidence must appear within 90 s of the claimed time
+
+
+def evidence_found(evidence, t, segments):
+    """Look for `evidence` in the transcript within t ± WINDOW seconds.
+    Returns (found, actual time, similarity)."""
+    ev = norm(evidence)
+    if len(ev) &lt; 4:
+        return False, None, 0.0
+    near = [s for s in segments if t - WINDOW &lt;= s["start"] &lt;= t + WINDOW]
+    hay = "".join(norm(s["text"]) for s in near)
+    if ev in hay:
+        score = 1.0
+    else:                                        # tolerate typos: find the closest stretch
+        m = difflib.SequenceMatcher(None, ev, hay, autojunk=False)
+        score = sum(b.size for b in m.get_matching_blocks()) / len(ev)
+    if score &lt; 0.75:
+        return False, None, score
+    head, acc = ev[:6], ""                       # move the time to where the quote really starts
+    for s in near:
+        acc_before = len(acc)
+        acc += norm(s["text"])
+        if head in acc[max(0, acc_before - 6):]:
+            return True, s["start"], score
+    return True, near[0]["start"] if near else t, score</code></pre>
+  </section>
+
+  <section>
+    <h2>Letting the model run SQL safely</h2>
+    <p>One of the agent's tools runs SQL, for questions like "which books does this speaker quote most". The database is opened read-only, only a single SELECT is accepted, and results are capped at 200 rows.</p>
+    <p>The time limit caused a real bug. SQLite's timeout hook belongs to the connection, and the first version shared one connection. Two people asking at once overwrote each other's deadline, and one query timing out also cancelled unrelated page loads with a server error. I reproduced it, then gave every call its own connection.</p>
+    <p class="file">s8_chat.py (excerpt)</p>
+<pre><code>    s = (sql or "").strip().rstrip(";").strip()
+    if not re.match(r"^(select|with)\b", s, re.I):
+        return "Only read-only queries starting with SELECT or WITH are allowed."
+    # Strip string literals first, or a search like LIKE '%pragma%' reads as a command
+    if _SQL_BANNED.search(_SQL_STRLIT.sub("''", s)):
+        return "The query contains a keyword that is not allowed."
+
+    c = _sql_conn()                       # one read-only connection per call
+    deadline = time.monotonic() + SQL_TIMEOUT_SEC
+    c.set_progress_handler(lambda: 1 if time.monotonic() &gt; deadline else 0, 10000)
+    try:
+        cur = c.execute(s)
+        cols = [d[0] for d in cur.description] if cur.description else []
+        rows = cur.fetchmany(SQL_ROW_LIMIT + 1)
+    ...
+    finally:
+        c.set_progress_handler(None, 0)
+        c.close()      # always close, or worker threads slowly leak file handles</code></pre>
+  </section>
+
+  <section>
+    <h2>Result</h2>
+    <ul>
+      <li>All 484 videos (326 Sunday sermons and 158 course lessons, 2012 to 2026) are transcribed, carded and searchable.</li>
+      <li>In use by a small group of testers, including pastors, in Traditional Chinese, Simplified Chinese and English.</li>
+      <li>Transcripts made on two different machines agreed on 99.5% of characters for the same clip.</li>
+      <li>Model choice for card extraction was tested across 15 model and effort settings on 7 sermons; the one chosen matched all 15 verses on the human-checked sermon at about $0.37 per card.</li>
+      <li>Not yet measured: there is no labelled question set, so search quality has no recall number. That is the next thing to build.</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap bar">
+    <span>Thomas Wang</span>
+    <ul class="links">
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

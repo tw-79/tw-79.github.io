@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading research platform · Thomas Wang</title>
+<meta name="description" content="Case study: a read-only trading research platform that classifies dark-pool block trades from tick data and keeps a labelled dataset for backtests.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="name" href="../">Thomas Wang</a>
+    <ul class="links">
+      <li><a href="../#projects">Projects</a></li>
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="case-head">
+    <a class="crumb" href="../#projects">← All projects</a>
+    <h1>Trading research platform</h1>
+    <p class="lede">A read-only platform that turns broker data and tick data into one daily, auditable view of the market. I designed it, and I use it every trading day.</p>
+    <ul class="stack"><li>Python</li><li>FastAPI</li><li>SQLite</li><li>JavaScript</li><li>pandas</li><li>Claude API</li><li>MCP</li><li>launchd</li></ul>
+    <ul class="facts">
+      <li><b>26,000</b>lines of Python</li>
+      <li><b>112</b>API routes</li>
+      <li><b>6</b>post-close scanners</li>
+      <li><b>86</b>tickers watched</li>
+      <li><b>40,889</b>labelled ticker-days</li>
+      <li><b>232</b>commits</li>
+    </ul>
+    <p class="note">The source is private because the repository holds brokerage account data. The excerpts below are copied from it and trimmed, with comments translated from Chinese. Trading rules and thresholds from my backtests are left out.</p>
+  </div>
+
+  <section>
+    <h2>The problem</h2>
+    <p>I manage my own U.S. equity portfolio. The information I needed each day was spread across three brokers, a tick-data vendor, news feeds and my own notes, and the signals I cared about (large off-exchange trades, options flow, indicator divergences) are not shown by any retail app.</p>
+    <p>I wanted one place that computes those signals the same way every day, records what it said, and later grades whether it was right. It also had to be impossible for the software to trade: a bug should never be able to cost money.</p>
+  </section>
+
+  <section>
+    <h2>Architecture and trade-offs</h2>
+    <ol class="flow">
+      <li><b>Data in</b><span>Read-only broker connections, Polygon tick and options data, news and macro feeds</span></li>
+      <li><b>Scanner engine</b><span>Six scanners run after the close as a separate process and stream progress back to the web app</span></li>
+      <li><b>Storage</b><span>SQLite databases plus JSON files written atomically; every scan is archived</span></li>
+      <li><b>FastAPI web app</b><span>112 routes, a rule-based strategy checklist, risk metrics, a signal scoreboard</span></li>
+      <li><b>AI layer</b><span>A Claude agent with 12 read-only tools, and an MCP server so Claude can query the research database in SQL</span></li>
+    </ol>
+    <div class="scroll">
+    <table>
+      <tr><th>Decision</th><th>Why</th><th>What it costs</th></tr>
+      <tr><td>SQLite, not a database server</td><td>One user, one machine. A file is easy to back up and copy, and needs no service to keep running.</td><td>No concurrent writers; a single daily job owns each database.</td></tr>
+      <tr><td>Plain JavaScript, no framework</td><td>No build step, so a page change is live on reload and there is nothing to upgrade.</td><td>More hand-written DOM code as pages grow.</td></tr>
+      <tr><td>Scanners in a separate process</td><td>The heavy pandas work cannot freeze the web server, and a stuck scan can be killed.</td><td>Results cross the boundary as files, so the two sides need a clear contract.</td></tr>
+      <tr><td>Rules in code, AI only explains</td><td>The checklist is deterministic and testable against history. The model cannot overrule it.</td><td>Every new rule has to be written and backtested by hand.</td></tr>
+      <tr><td>Read-only everywhere</td><td>Broker connections, the AI tools and the MCP server are all opened read-only.</td><td>Trades are placed by hand in the broker's own app.</td></tr>
+    </table>
+    </div>
+    <figure>
+      <img src="../assets/macro-chart.png" alt="Line chart comparing QQQ, SPY, 10-year and 5-year Treasury yields and Brent crude over one month" width="830" height="868" loading="lazy">
+      <figcaption>The macro page: equities, Treasury yields and oil on one scale, used to judge whether rates and stocks are moving together or in opposition. Market data only.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Classifying dark-pool block trades</h2>
+    <p>Large trades done off-exchange are reported without saying who initiated them. The standard way to infer direction is the Lee-Ready method: compare the trade price with the midpoint of the best bid and offer at that instant. Above the midpoint is a buy, below is a sell.</p>
+    <p>Doing that for a heavily traded ticker means paging through a full day of trades and then looking up a quote for each large one. Done serially, a ticker like SPY took two to three minutes. Splitting the session into six back-to-back windows fetched in parallel brought it to under a minute, and a failed window fails the whole run so partial data is never shown.</p>
+    <p class="file">darkblocks.py (excerpt)</p>
+<pre><code>def _fetch_blocks_live(ticker: str, date_str: str, api_key: str) -&gt; dict:
+    """Regular-session trades -&gt; off-exchange blocks of $1M+ -&gt; quote lookup for direction.
+
+    The session is cut into 6 parallel windows. Windows use gte/lt bounds that
+    meet end to end, so no trade is counted twice or missed."""
+    base = datetime.strptime(date_str, "%Y-%m-%d")
+    start = base.replace(hour=9, minute=30, tzinfo=_ET)
+    end = base.replace(hour=16, minute=0, tzinfo=_ET)
+    n_win = 6
+    total = (end - start).total_seconds()
+    edges = [start + timedelta(seconds=total * i / n_win) for i in range(n_win + 1)]
+
+    raw = []
+    with ThreadPoolExecutor(max_workers=n_win) as ex:
+        futs = [ex.submit(_fetch_trades_window, ticker,
+                          edges[i].isoformat(), edges[i + 1].isoformat(), api_key)
+                for i in range(n_win)]
+        for f in futs:          # in order; any failed window fails the whole run
+            w_raw, w_hc, w_hn, w_any = f.result()
+            raw.extend(w_raw)
+            ...
+
+    # Quote lookups: de-duplicated by timestamp, run in parallel
+    quotes: dict[int, tuple | None] = {}
+    unique_ts = sorted({ts for ts, _, _ in raw})
+    if unique_ts:
+        with ThreadPoolExecutor(max_workers=16) as ex:
+            futs = {ex.submit(_quote_at, ts): ts for ts in unique_ts}
+            for f in as_completed(futs):
+                quotes[futs[f]] = f.result()
+    quote_fails = sum(1 for ts in unique_ts if quotes.get(ts) is None)
+
+    blocks = []
+    for ts, px, sz in sorted(raw):
+        nbbo = quotes.get(ts)
+        if nbbo is None:
+            side = "?"
+        else:
+            mid = (nbbo[0] + nbbo[1]) / 2.0
+            side = "B" if px &gt; mid else ("S" if px &lt; mid else "?")
+        blocks.append([ts // 1_000_000, px, sz, side])
+
+    return {"blocks": blocks, ...,
+            # Count of failed quote lookups (not the same as a midpoint trade).
+            # A high failure share means the quote feed is broken, so the result
+            # must not be cached, or one outage would freeze all-"?" data forever.
+            "quote_fails": quote_fails, "quote_total": len(unique_ts)}</code></pre>
+    <p>Before classifying, the code drops trades whose price was not set against the live quote, such as average-price trades and the hedge legs of options trades. On one day I audited, those hedge legs were 71% of the large-block dollar volume in a single stock, so leaving them in would have swamped the signal.</p>
+  </section>
+
+  <section>
+    <h2>Hardest challenge: volatility that read 110%</h2>
+    <p>The risk page showed annualized volatility of about 110% for an account whose real figure was near 30%. The return math was correct. The cause was the data: the vendor's balance history alternated every calendar day between the true value and an offset one.</p>
+    <p>I found it by measuring how each day's return related to the next. The correlation was about −0.9, which real returns never show. Smoothing would have hidden real moves too, so the fix only engages when that pattern is detected: it switches to returns over two days, where a strictly alternating error cancels out. The uncorrected number is still reported next to it.</p>
+    <p class="file">risk.py (excerpt)</p>
+<pre><code>        # Noise gate: the balance history for this account alternates every
+        # CALENDAR day between the true level and an offset one. That is a vendor
+        # data artifact, not P&amp;L. Consecutive-day returns then measure the
+        # artifact (lag-1 autocorrelation near -0.9 gives "110%" annual vol where
+        # the real figure is ~30%). A return spanning TWO days has same-parity
+        # endpoints, so any strictly alternating component cancels; overlapping
+        # 2-day windows keep the sample count. The mean must come from the same
+        # 2-day returns: the sawtooth inflates the naive daily mean too, which
+        # would fake the Sharpe ratio.
+        mean_d, sd_d = mean, sd
+        if ac1 is not None and ac1 &lt; _AC1_NOISE and len(vals) &gt;= _MIN_POINTS + 2:
+            r2 = [vals[i] / vals[i - 2] - 1 for i in range(2, len(vals))]
+            m2 = sum(r2) / len(r2)
+            v2 = sum((r - m2) ** 2 for r in r2) / (len(r2) - 1)
+            mean_d, sd_d = m2 / 2, math.sqrt(v2 / 2)
+            out["vol_method"] = "2d_noise_adjusted"
+        out["ann_vol_pct"] = _round(sd_d * math.sqrt(TRADING_DAYS) * 100)</code></pre>
+  </section>
+
+  <section>
+    <h2>A research database Claude can query</h2>
+    <p>A companion project keeps a daily database of dark-pool and options activity for the same 86 tickers going back to October 2022, about 389 MB of SQLite, extended automatically each trading day. It is exposed to Claude through an MCP server (a small program that gives an AI model a fixed set of tools) with five read-only tools, including one that runs SQL.</p>
+    <p>Letting a model write SQL is only safe with limits. The query layer opens the file read-only, accepts a single SELECT statement, caps results at 500 rows and stops any query after 15 seconds.</p>
+  </section>
+
+  <section>
+    <h2>Result</h2>
+    <ul>
+      <li>In daily use since June 2026, with nine scheduled scans each trading day and a full scan after the close.</li>
+      <li>134 archived scans and a 40,889-row dataset of ticker-days, each with indicators and forward returns, ready for backtests.</li>
+      <li>A scoreboard grades every past signal against what the price did next, so signals that do not work get dropped. Index-fund dark-pool direction was one: it showed no next-day predictive power, so the platform now reports its size only.</li>
+      <li>There is no automated test suite yet. Correctness is checked by replaying archived scans, which reproduce the indicator results exactly.</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap bar">
+    <span>Thomas Wang</span>
+    <ul class="links">
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

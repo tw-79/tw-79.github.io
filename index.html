@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thomas Wang · Full-stack software engineer</title>
+<meta name="description" content="Full-stack software engineer building AI and market-data systems. Case studies: an enterprise RAG assistant, a trading research platform, and a sermon search engine.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="name" href="./">Thomas Wang</a>
+    <ul class="links">
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="hero">
+    <h1>Thomas Wang</h1>
+    <p class="role">Full-stack software engineer · AI and market-data systems</p>
+    <p class="hook">I build retrieval and data systems end to end and run them in production: an AI assistant over 200,000+ internal pages at Albertsons, a trading research platform on tick data, and a search engine over 630 hours of sermons.</p>
+    <div class="cta">
+      <a class="btn primary" href="#projects">See the projects</a>
+      <a class="btn" href="https://github.com/tw-79">GitHub</a>
+      <a class="btn" href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a>
+      <a class="btn" href="mailto:twan92537@gmail.com">Email me</a>
+    </div>
+  </div>
+
+  <section id="projects">
+    <h2>Featured projects</h2>
+    <p class="lede">Each one has a case study: the problem, the design and its trade-offs, the hardest bug, and the result.</p>
+
+    <article class="card">
+      <h3><a href="projects/alchemist.html">Alchemist: AI architecture assistant</a></h3>
+      <p>Answers architecture questions from 200,000+ Confluence pages using open-source models on a local machine, so company data never leaves the network. Built on a three-engineer team during my Albertsons internship.</p>
+      <ul class="stack"><li>Python</li><li>React</li><li>Hybrid RAG</li><li>Knowledge graph</li><li>PostgreSQL + pgvector</li><li>Ollama</li></ul>
+      <ul class="facts">
+        <li><b>200,000+</b>pages in the source wiki</li>
+        <li><b>2 min → 35 s</b>response time</li>
+        <li><b>0</b>data sent outside the network</li>
+      </ul>
+      <a class="more" href="projects/alchemist.html">Read the case study →</a>
+    </article>
+
+    <article class="card">
+      <h3><a href="projects/trading-platform.html">Trading research platform</a></h3>
+      <p>A read-only decision platform I use every trading day: it scans tick data after the close, classifies large off-exchange trades as buys or sells, and keeps a labelled dataset for backtests. It cannot place orders by design.</p>
+      <ul class="stack"><li>Python</li><li>FastAPI</li><li>SQLite</li><li>JavaScript</li><li>Claude API</li><li>MCP</li><li>launchd</li></ul>
+      <ul class="facts">
+        <li><b>26,000</b>lines of Python</li>
+        <li><b>112</b>API routes</li>
+        <li><b>40,889</b>labelled ticker-days</li>
+      </ul>
+      <a class="more" href="projects/trading-platform.html">Read the case study →</a>
+    </article>
+
+    <article class="card">
+      <h3><a href="projects/sermon-search.html">Sermon search and Q&amp;A</a></h3>
+      <p>Lets a church search 14 years of sermons by meaning, in Chinese or English. Every answer cites the speaker, date and exact second of the video, and a mechanical check rejects any citation the transcript does not support.</p>
+      <ul class="stack"><li>Python</li><li>Flask</li><li>SQLite FTS5</li><li>Embeddings</li><li>Whisper</li><li>Claude API</li></ul>
+      <ul class="facts">
+        <li><b>630 hours</b>of audio transcribed</li>
+        <li><b>32,797</b>searchable passages</li>
+        <li><b>3</b>languages in the interface</li>
+      </ul>
+      <a class="more" href="projects/sermon-search.html">Read the case study →</a>
+    </article>
+  </section>
+
+  <section id="other">
+    <h2>Other work</h2>
+    <ul class="rows">
+      <li>
+        <h3><a href="https://tw-79.github.io/QQQ-regression">Stock return regression analysis</a></h3>
+        <p>Ordinary least squares on five years of QQQ data, with ANOVA, a partial F-test, VIF and residual diagnostics. Found a statistically significant mean-reversion effect (p &lt; 0.001). Python, statsmodels.</p>
+      </li>
+      <li>
+        <h3>Income classification model</h3>
+        <p>Logistic regression on 30,000+ census records with BIC backward selection and influence diagnostics (Cook's distance, leverage); 80.5% classification accuracy. R.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section id="experience">
+    <h2>Experience</h2>
+    <ul class="rows">
+      <li>
+        <h3>Software Engineering Intern, AI Platform · Albertsons Companies</h3>
+        <span class="when">June to September 2026 · Enterprise Architecture Group</span>
+        <p>Built the retrieval system, knowledge graph and production data path for Alchemist on a three-engineer team.</p>
+      </li>
+      <li>
+        <h3>Director of Finance &amp; External Relations · Machine Learning Student Network, UC Davis</h3>
+        <p>Manage the organization's budget and sponsorships, and report to the board.</p>
+      </li>
+      <li>
+        <h3>Finance Team Lead · church volunteer</h3>
+        <span class="when">June 2023 to present</span>
+        <p>Lead a three-person committee that budgets three annual events for 2,500+ attendees.</p>
+      </li>
+      <li>
+        <h3>B.S. Data Science, minor in Accounting · University of California, Davis</h3>
+        <span class="when">Expected June 2027</span>
+      </li>
+    </ul>
+  </section>
+
+  <section id="skills">
+    <h2>Skills</h2>
+    <dl class="skills">
+      <dt>Languages</dt><dd>Python, SQL, JavaScript, R</dd>
+      <dt>Backend and data</dt><dd>FastAPI, Flask, Node/Express, SQLite (FTS5), PostgreSQL + pgvector, pandas, NumPy, REST and server-sent events</dd>
+      <dt>AI systems</dt><dd>Hybrid retrieval (keyword + vector), embeddings, knowledge graphs, tool-using LLM agents, MCP servers, local models with Ollama, output verification</dd>
+      <dt>Frontend</dt><dd>React, plain HTML/CSS/JavaScript, charts in SVG</dd>
+      <dt>Operations</dt><dd>Self-hosted services on macOS (launchd), private networking with Tailscale, Git</dd>
+      <dt>Languages spoken</dt><dd>English and Mandarin Chinese</dd>
+    </dl>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap bar">
+    <span>Thomas Wang</span>
+    <ul class="links">
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>
