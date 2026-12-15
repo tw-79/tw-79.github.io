@@ -3,23 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thomas Wang · Full-stack software engineer</title>
-<meta name="description" content="Full-stack software engineer building AI and market-data systems. Projects: an enterprise RAG assistant, a trading research platform, and a sermon search engine.">
+<title>Projects · Thomas Wang</title>
+<meta name="description" content="Projects by Thomas Wang, full-stack software engineer: an enterprise AI assistant, a trading research platform, and a sermon search engine, each with context and a case study.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 </head>
-<body class="home" id="top">
+<body id="top">
 
 <header class="site-head">
-  <div class="wrap wide bar">
-    <a class="name" href="./">Thomas<b>Wang</b>.<i>_</i></a>
+  <div class="wrap bar">
+    <a class="name" href="./">Thomas Wang</a>
     <ul class="links">
-      <li><a href="#top">home</a></li>
-      <li><a href="#expertise">expertise</a></li>
-      <li><a href="#work">work</a></li>
-      <li><a href="#experience">experience</a></li>
-      <li><a href="#contact">contact</a></li>
-      <li class="plain"><button class="theme-btn" type="button" aria-label="Switch between light and dark theme">
+      <li><a class="on" href="#top">Projects</a></li>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#contact">Contact</a></li>
+      <li class="sep"><button class="theme-btn" type="button" aria-label="Switch between light and dark theme">
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       </button></li>
@@ -27,137 +29,96 @@
   </div>
 </header>
 
-<main class="wrap wide">
+<main class="wrap">
 
-  <div class="hero">
-    <div>
-      <h1>Thomas Wang</h1>
-      <p class="role">Full-stack software engineer, AI &amp; market-data systems.</p>
-      <a class="scroll-cue" href="#about" aria-label="Scroll to about"></a>
-    </div>
+  <div class="page-head">
+    <h1>Projects <small>5</small></h1>
+    <p>I am Thomas, a full-stack software engineer and data science student at UC Davis. These are the AI retrieval and market-data systems I have built and run. Each card says why the project exists, what I built, and the hardest problem in it.</p>
+    <p>Three of them are in real use and have a full case study. The source for those is private, so the case studies carry the design, the numbers and short code excerpts.</p>
   </div>
 
-  <div class="about reveal" id="about">
-    <div>
-      <h2>Hey, I am Thomas</h2>
-      <p class="tagline">retrieval, data pipelines, and the web apps on top.</p>
-      <p>I am a data science student at UC Davis, class of 2027, with a minor in accounting. In summer 2026 I interned on the AI platform team at Albertsons, where I engineered the retrieval pipeline and knowledge graph for an internal AI assistant.</p>
-      <p>Outside of work I build and operate my own systems: a trading research platform on tick data, and a search engine over 630 hours of sermons.</p>
-      <ul class="chips">
-        <li><a href="https://github.com/tw-79">GitHub</a></li>
-        <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
-        <li><a href="mailto:twan92537@gmail.com">Email</a></li>
-      </ul>
-    </div>
-    <!-- Photo spot. To add the photo: save it as assets/photo.jpg (square, about 800x800),
-         then replace the <span> below with:
-         <img src="assets/photo.jpg" alt="Thomas Wang" width="800" height="800"> -->
-    <div class="portrait"><span aria-hidden="true">TW</span></div>
+  <div class="cards">
+
+    <article class="pcard reveal">
+      <h2>Alchemist</h2>
+      <p class="desc">An internal AI assistant that answers architecture questions from a 200,000+ page company wiki, running entirely on local open-source models so no data leaves the network.</p>
+      <dl>
+        <dt>Why it exists</dt>
+        <dd>Architects kept answering the same questions: which system owns this data, what depends on that service. The answers were in the wiki, but ordinary search handled the internal acronyms badly, and sending the documentation to an outside AI service was not acceptable.</dd>
+        <dt>What I built</dt>
+        <dd>The retrieval pipeline, which fuses embedding search with BM25 keyword search; a knowledge graph of systems and their dependencies that widens each query to related pages; and the production data path on PostgreSQL + pgvector. Common questions went from about 2 minutes to about 35 seconds.</dd>
+        <dt>Hardest part</dt>
+        <dd>A local model's small context window. Naive truncation threw away 89% of the top-ranked source while leaving over 40% of the window unused, so I redesigned how the context budget is allocated.</dd>
+      </dl>
+      <p class="meta">Python · React · pgvector · Ollama<br>Internship at Albertsons, 2026 · team of 3</p>
+      <p class="plinks"><a href="projects/alchemist.html">case study</a><span>employer-owned, no code</span></p>
+    </article>
+
+    <article class="pcard reveal">
+      <h2>Trading Research Platform</h2>
+      <p class="desc">A read-only platform that turns broker, tick and options data into one daily, auditable view of the market. It cannot place trades by design.</p>
+      <dl>
+        <dt>Why it exists</dt>
+        <dd>I manage my own U.S. equity portfolio. What I needed each day was spread across three brokers, a tick-data vendor and news feeds, and the signals I care about (large off-exchange trades, options flow) are not shown by any retail app. I wanted them computed the same way every day, recorded, and later graded.</dd>
+        <dt>What I built</dt>
+        <dd>A dark-pool block classifier that signs $1M+ off-exchange trades with the Lee-Ready method; six post-close scanners feeding a 112-route FastAPI app; a 40,889 ticker-day labelled dataset with forward returns; and an MCP server that gives Claude five read-only query tools.</dd>
+        <dt>Hardest part</dt>
+        <dd>Unreliable vendor data. A balance feed that alternated every other day inflated annualized volatility from about 30% to about 110%, so an autocorrelation gate now detects the pattern and switches to two-day returns.</dd>
+      </dl>
+      <p class="meta">Python · FastAPI · SQLite · JavaScript<br>Personal · in daily use since June 2026</p>
+      <p class="plinks"><a href="projects/trading-platform.html">case study</a><span>source private</span></p>
+    </article>
+
+    <article class="pcard reveal">
+      <h2>Sermon Search</h2>
+      <p class="desc">A search and question-answering system that returns the exact second a topic was discussed, across 630 hours of Chinese-language sermons.</p>
+      <dl>
+        <dt>Why it exists</dt>
+        <dd>A church had 14 years of sermon videos with titles and dates and nothing else. Finding one meant remembering the year or watching hours of video. A plain AI summary would not do, because a made-up Bible reference is worse than no answer, so every claim had to trace back to the recording.</dd>
+        <dt>What I built</dt>
+        <dd>Hybrid retrieval over 32,797 passages that merges three ranked lists with Reciprocal Rank Fusion; an ingestion pipeline with Whisper transcription and a verifier that rejects any citation not found within 90 seconds of its timestamp; and a Claude agent with 12 tools.</dd>
+        <dt>Hardest part</dt>
+        <dd>Chinese has no word boundaries. SQLite's trigram tokenizer could not match two-character words, so the keyword index uses character bigrams, traditional-to-simplified normalization, and an overlap filter to drop noise.</dd>
+      </dl>
+      <p class="meta">Python · Flask · SQLite FTS5 · Whisper<br>Community · 484 videos · 3 languages</p>
+      <p class="plinks"><a href="projects/sermon-search.html">case study</a><span>source private</span></p>
+    </article>
+
+    <article class="pcard reveal">
+      <h2>QQQ Return Regression</h2>
+      <p class="desc">A statistical study of 5 years of QQQ daily returns.</p>
+      <dl>
+        <dt>What I did</dt>
+        <dd>Modeled returns with OLS regression and validated the model with ANOVA, a partial F-test, VIF and residual diagnostics.</dd>
+        <dt>Finding</dt>
+        <dd>A statistically significant mean-reversion effect (p &lt; 0.001).</dd>
+      </dl>
+      <p class="meta">Python · statsmodels<br>Statistics project</p>
+      <p class="plinks"><a href="https://tw-79.github.io/QQQ-regression">website</a></p>
+    </article>
+
+    <article class="pcard reveal">
+      <h2>Income Classification Model</h2>
+      <p class="desc">A logistic regression classifier that predicts income bracket from 30,000+ census records.</p>
+      <dl>
+        <dt>What I did</dt>
+        <dd>Selected features by BIC backward elimination and screened influential points with Cook's distance and leverage.</dd>
+        <dt>Result</dt>
+        <dd>80.5% classification accuracy.</dd>
+      </dl>
+      <p class="meta">R<br>Statistics project</p>
+      <p class="plinks"><span>write-up not published yet</span></p>
+    </article>
+
   </div>
-
-  <section id="expertise">
-    <h2 class="big center reveal">My Expertise</h2>
-    <div class="expertise reveal">
-      <article>
-        <h3><u>AI Retrieval</u><br>Systems</h3>
-        <span class="tag-open">&lt;h3&gt;</span>
-        <p>Hybrid search (keywords plus embeddings), knowledge graphs and tool-calling agents, on local and hosted models.</p>
-        <span class="tag-close">&lt;/h3&gt;</span>
-      </article>
-      <article>
-        <h3><u>Backend</u><br>and Data</h3>
-        <span class="tag-open">&lt;h3&gt;</span>
-        <p>Python services in FastAPI and Flask, SQLite and PostgreSQL, tick-data pipelines and scheduled jobs.</p>
-        <span class="tag-close">&lt;/h3&gt;</span>
-      </article>
-      <article>
-        <h3><u>Full-Stack</u><br>Web</h3>
-        <span class="tag-open">&lt;h3&gt;</span>
-        <p>React or plain JavaScript front ends, streaming APIs, self-hosted on a private network.</p>
-        <span class="tag-close">&lt;/h3&gt;</span>
-      </article>
-      <article>
-        <h3><u>Quantitative</u><br>Analysis</h3>
-        <span class="tag-open">&lt;h3&gt;</span>
-        <p>Regression, classification and backtesting in Python and R, applied to market microstructure data.</p>
-        <span class="tag-close">&lt;/h3&gt;</span>
-      </article>
-    </div>
-  </section>
-
-  <section id="work">
-    <h2 class="big reveal">My Work</h2>
-    <p class="work-intro reveal">Three systems I engineered end to end, each with a case study, plus two statistics projects.</p>
-
-    <article class="card project reveal">
-      <div class="card-top"><span>Internship · Albertsons</span><b>01</b></div>
-      <h3><a href="projects/alchemist.html">Alchemist: Enterprise AI Architecture Assistant</a></h3>
-      <p class="hook">Internal assistant that answers architecture questions from a 200,000+ page company wiki without sending data outside the network, built with Python, React and local open-source LLMs. Three-engineer team.</p>
-      <ul class="points">
-        <li>Engineered a hybrid retrieval pipeline that fuses embedding search with BM25 keyword search, so plain-English questions and internal acronyms both resolve; added deterministic shortcut answers that cut response time from about 2 minutes to about 35 seconds.</li>
-        <li>Constructed a knowledge graph of systems and their dependencies from documentation, and used it to expand each query to pages about related systems.</li>
-        <li>Architected the production data path: a PostgreSQL + pgvector backend swappable with SQLite through one setting, and a guarded wiki write path verified by an independent second parser and checksum concurrency checks.</li>
-      </ul>
-      <p class="callout"><b>Hardest constraint:</b> a local model's small context window. Profiling showed naive truncation discarded 89% of the top-ranked source while leaving over 40% of the window unused, so I redesigned how the context budget is allocated.</p>
-      <div class="foot-row">
-        <ul class="stack"><li>python</li><li>react</li><li>pgvector</li><li>sqlite-fts5</li><li>ollama</li></ul>
-        <a class="more" href="projects/alchemist.html">View case study <span class="arrow" aria-hidden="true">→</span></a>
-      </div>
-    </article>
-
-    <article class="card project reveal">
-      <div class="card-top"><span>Personal · in daily use</span><b>02</b></div>
-      <h3><a href="projects/trading-platform.html">Trading Research and Market Analytics Platform</a></h3>
-      <p class="hook">Read-only platform that consolidates broker, tick and options data into one auditable daily market view, built with Python, FastAPI and SQLite.</p>
-      <ul class="points">
-        <li>Engineered a dark-pool block classifier that signs $1M+ off-exchange trades with the Lee-Ready method against point-in-time quotes; parallelized trade paging across 6 time windows and quote lookups across 16 workers, cutting a heavily traded ticker from 2 to 3 minutes to under one.</li>
-        <li>Orchestrated six post-close scanners as an isolated subprocess that streams progress to a 112-route FastAPI application, archives every scan, and grades past signals against forward returns.</li>
-        <li>Automated a labelled dataset of 40,889 ticker-days (indicators plus 1, 3, 5 and 10-day forward returns) with guards against spliced price series and unclosed sessions, and exposed a companion research database to Claude through an MCP server with five read-only tools.</li>
-      </ul>
-      <p class="callout"><b>Hardest constraint:</b> unreliable vendor data. A balance feed that alternated every other day inflated annualized volatility from about 30% to about 110%; an autocorrelation gate now detects the pattern and switches to two-day returns.</p>
-      <div class="foot-row">
-        <ul class="stack"><li>python</li><li>fastapi</li><li>sqlite</li><li>javascript</li><li>claude-api</li><li>mcp</li></ul>
-        <a class="more" href="projects/trading-platform.html">View case study <span class="arrow" aria-hidden="true">→</span></a>
-      </div>
-    </article>
-
-    <article class="card project reveal">
-      <div class="card-top"><span>Community · in use</span><b>03</b></div>
-      <h3><a href="projects/sermon-search.html">Sermon Search and Q&amp;A Engine</a></h3>
-      <p class="hook">Search and question-answering system that returns the exact second a topic was discussed across 630 hours of Chinese-language sermons, built with Python, SQLite FTS5 and multilingual embeddings.</p>
-      <ul class="points">
-        <li>Engineered hybrid retrieval over 32,797 passages that merges three ranked lists (summary keywords, transcript keywords, 1,024-dimension embeddings) with Reciprocal Rank Fusion, avoiding any need to reconcile their score scales.</li>
-        <li>Automated the ingestion pipeline: Whisper transcription at about 14 times real time, LLM extraction of a structured summary per sermon, and a mechanical verifier that rejects any citation not found in the transcript within 90 seconds of its timestamp.</li>
-        <li>Built a tool-calling Claude agent with 12 tools, including a sandboxed read-only SQL tool with per-call connections, a 5-second timeout and a 200-row cap.</li>
-      </ul>
-      <p class="callout"><b>Hardest constraint:</b> Chinese has no word boundaries. SQLite's trigram tokenizer could not match two-character words, so the keyword index uses character bigrams with traditional-to-simplified normalization and an overlap filter to drop noise matches.</p>
-      <div class="foot-row">
-        <ul class="stack"><li>python</li><li>flask</li><li>sqlite-fts5</li><li>embeddings</li><li>whisper</li><li>claude-api</li></ul>
-        <a class="more" href="projects/sermon-search.html">View case study <span class="arrow" aria-hidden="true">→</span></a>
-      </div>
-    </article>
-
-    <div class="grid two">
-      <article class="card small reveal">
-        <div class="card-top"><span>Statistics</span><b>04</b></div>
-        <h3><a href="https://tw-79.github.io/QQQ-regression">Stock Return Regression Analysis</a></h3>
-        <p>Modeled 5 years of QQQ returns with OLS regression, validated with ANOVA, a partial F-test, VIF and residual diagnostics, and identified a statistically significant mean-reversion effect (p &lt; 0.001). Python, statsmodels.</p>
-      </article>
-      <article class="card small reveal">
-        <div class="card-top"><span>Statistics</span><b>05</b></div>
-        <h3>Income Classification Model</h3>
-        <p>Built a logistic regression classifier on 30,000+ census records, selected features by BIC backward elimination, and screened influential points with Cook's distance and leverage, reaching 80.5% accuracy. R.</p>
-      </article>
-    </div>
-  </section>
 
   <section id="experience">
-    <h2 class="big reveal">Experience</h2>
+    <h2 class="sec-title reveal">Experience</h2>
     <ol class="timeline reveal">
       <li>
         <span class="when">2026 Jun–Sep</span>
         <div><h3>Software Engineering Intern, AI Platform</h3> <span class="org">· Albertsons Companies, Enterprise Architecture Group</span>
-        <p>Engineered the retrieval pipeline, knowledge graph and production data path for an internal AI architecture assistant on a three-engineer team.</p></div>
+        <p>Engineered the retrieval pipeline, knowledge graph and production data path for Alchemist on a three-engineer team.</p></div>
       </li>
       <li>
         <span class="when">UC Davis</span>
@@ -176,22 +137,47 @@
     </ol>
   </section>
 
-  <section id="contact" class="contact reveal">
-    <h2>Open to software engineering roles</h2>
-    <p>Have a role or a project in mind?<br>Send me an email.</p>
-    <a class="mail" href="mailto:twan92537@gmail.com">twan92537@gmail.com</a>
-    <ul>
-      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
-      <li><a href="https://github.com/tw-79">GitHub</a></li>
-    </ul>
+  <section id="about">
+    <h2 class="sec-title reveal">About</h2>
+    <div class="about reveal">
+      <div>
+        <p class="tagline">retrieval, data pipelines, and the web apps on top.</p>
+        <p>I build systems end to end, from the storage layer to the web interface, and keep them running. Most of my work is in Python, with SQLite or PostgreSQL underneath and React or plain JavaScript on top.</p>
+        <p id="contact">I am open to software engineering roles. The fastest way to reach me is email: <a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a>.</p>
+        <ul class="chips">
+          <li><a href="https://github.com/tw-79">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+          <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+        </ul>
+      </div>
+      <!-- Photo spot. To add the photo: save it as assets/photo.jpg (square, about 800x800),
+           then replace the <span> below with:
+           <img src="assets/photo.jpg" alt="Thomas Wang" width="800" height="800"> -->
+      <div class="portrait"><span aria-hidden="true">TW</span></div>
+    </div>
   </section>
 
 </main>
 
 <footer class="site-foot">
-  <div class="wrap wide">
-    <span>Thomas Wang</span>
-    <span>Full-stack software engineer</span>
+  <div class="wrap">
+    <div class="foot-cols">
+      <div><h4>Projects</h4><ul>
+        <li><a href="projects/alchemist.html">Alchemist</a><span>AI assistant</span></li>
+        <li><a href="projects/trading-platform.html">Trading research platform</a><span>Market data</span></li>
+        <li><a href="projects/sermon-search.html">Sermon search</a><span>Search and Q&amp;A</span></li>
+      </ul></div>
+      <div><h4>About</h4><ul>
+        <li><a href="#experience">Experience</a></li>
+        <li><a href="#about">About Thomas</a></li>
+      </ul></div>
+      <div><h4>Contact</h4><ul>
+        <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
+        <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+        <li><a href="https://github.com/tw-79">GitHub</a></li>
+      </ul></div>
+    </div>
+    <p class="copy">© 2026 Thomas Wang.</p>
   </div>
 </footer>
 
