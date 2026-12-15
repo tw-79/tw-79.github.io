@@ -49,49 +49,42 @@
   </div>
 
   <section id="projects">
-    <h2 class="sec-title">Projects <small>6</small></h2>
+    <h2 class="sec-title">Projects <small>5</small></h2>
     <div class="cards">
 
     <article class="pcard reveal">
       <h2><a href="projects/alchemist.html">Alchemist</a></h2>
-      <p class="desc">Internal AI assistant that answers architecture questions from a 200,000+ page company wiki, running on local models so no data leaves the network.</p>
+      <p class="desc">Built hybrid retrieval and shortcut answers on a team of 3; latency for common questions fell from about 2 minutes to about 35 seconds. The assistant answers architecture questions from a company wiki on local models, so no data leaves the network.</p>
       <p class="meta">Python · React · pgvector<br>Albertsons internship · team of 3</p>
       <p class="plinks"><a href="projects/alchemist.html">case study</a><span>employer-owned</span></p>
     </article>
 
     <article class="pcard reveal">
       <h2><a href="https://github.com/tw-79/trading-research-platform">Trading Research Platform</a></h2>
-      <p class="desc">Read-only platform that turns broker, tick and options data into one auditable daily market view, with a dark-pool block classifier and six post-close scanners.</p>
+      <p class="desc">Parallelized dark-pool block scanning so SPY-class tickers finish in under 1 minute instead of 2 to 3, with totals identical to a serial fetch by construction. Part of a read-only research platform I designed and use daily.</p>
       <p class="meta">Python · FastAPI · SQLite<br>In daily use since June 2026</p>
       <p class="plinks"><a href="https://github.com/tw-79/trading-research-platform">github</a><a href="projects/trading-platform.html">case study</a></p>
     </article>
 
     <article class="pcard reveal">
       <h2><a href="https://github.com/tw-79/sermon-search">Sermon Search</a></h2>
-      <p class="desc">Search and Q&amp;A that returns the exact second a topic was discussed, across 630 hours of Chinese-language sermons.</p>
+      <p class="desc">Built hybrid search and a citation verifier over 630 hours of Chinese-language sermons. Answers link to the exact second, and any citation not found in the transcript is rejected.</p>
       <p class="meta">Python · SQLite FTS5 · Whisper<br>484 videos · 3 languages</p>
       <p class="plinks"><a href="https://github.com/tw-79/sermon-search">github</a><a href="projects/sermon-search.html">case study</a></p>
     </article>
 
     <article class="pcard reveal">
       <h2><a href="https://github.com/tw-79/clauside">Clauside</a></h2>
-      <p class="desc">Browser sidebar for Firefox and Chrome that answers questions about the page you are on with Claude or ChatGPT, with no server in between.</p>
+      <p class="desc">Built and shipped a browser sidebar for Firefox and Chrome that answers questions about the current page with Claude or ChatGPT, with no server in between. Solved local-PDF access with a signed Swift helper.</p>
       <p class="meta">JavaScript · Manifest V3 · Swift<br>18 versions shipped</p>
       <p class="plinks"><a href="https://github.com/tw-79/clauside">github</a><a href="projects/clauside.html">case study</a></p>
     </article>
 
     <article class="pcard reveal">
       <h2><a href="https://tw-79.github.io/QQQ-regression">QQQ Return Regression</a></h2>
-      <p class="desc">OLS regression on 5 years of QQQ daily returns that found a statistically significant mean-reversion effect (p &lt; 0.001).</p>
+      <p class="desc">Modeled 5 years of QQQ daily returns with OLS regression and found a statistically significant mean-reversion effect (p &lt; 0.001), validated with ANOVA, a partial F-test and residual diagnostics.</p>
       <p class="meta">Python · statsmodels</p>
       <p class="plinks"><a href="https://tw-79.github.io/QQQ-regression">case study</a></p>
-    </article>
-
-    <article class="pcard reveal">
-      <h2>Income Classification Model</h2>
-      <p class="desc">Logistic regression on 30,000+ census records, with BIC feature selection, reaching 80.5% accuracy.</p>
-      <p class="meta">R</p>
-      <p class="plinks"><span>report coming</span></p>
     </article>
 
     </div>

@@ -37,12 +37,12 @@
     <p class="lede">A read-only platform that turns broker data and tick data into one daily, auditable view of the market. I designed it, and I use it every trading day.</p>
     <ul class="stack"><li>Python</li><li>FastAPI</li><li>SQLite</li><li>JavaScript</li><li>pandas</li><li>Claude API</li><li>MCP</li><li>launchd</li></ul>
     <ul class="facts">
-      <li><b>26,000</b>lines of Python</li>
+      <li><b>2-3 min → &lt;1 min</b>block scan of a SPY-class ticker</li>
+      <li><b>6.1 min</b>median full scan, 81 archived runs</li>
       <li><b>112</b>API routes</li>
       <li><b>6</b>post-close scanners</li>
       <li><b>86</b>tickers watched</li>
       <li><b>40,889</b>labelled ticker-days</li>
-      <li><b>232</b>commits</li>
     </ul>
     <p class="note">The source is private because the repository holds brokerage account data. The excerpts below are copied from it and trimmed, with comments translated from Chinese. Trading rules and thresholds from my backtests are left out.</p>
   </div>
@@ -161,6 +161,13 @@
     <h2>A research database Claude can query</h2>
     <p>A companion project keeps a daily database of dark-pool and options activity for the same 86 tickers going back to October 2022, about 389 MB of SQLite, extended automatically each trading day. It is exposed to Claude through an MCP server (a small program that gives an AI model a fixed set of tools) with five read-only tools, including one that runs SQL.</p>
     <p>Letting a model write SQL is only safe with limits. The query layer opens the file read-only, accepts a single SELECT statement, caps results at 500 rows and stops any query after 15 seconds.</p>
+  </section>
+
+  <section>
+    <h2>How the numbers were checked</h2>
+    <p><b>Block-scan speedup.</b> Serial paging of a SPY or QQQ class ticker took 2 to 3 minutes; with six parallel windows it takes roughly 30 to 60 seconds. These are timings I observed and recorded in the code, not a saved benchmark. Correctness does not rest on timing: the windows are half-open and meet end to end, and aggregation is pure addition, so the parallel totals equal a serial fetch.</p>
+    <p><b>Full-scan time.</b> Median 6.1 minutes across 81 archived scans, measured from each archive's start time to its generated-at stamp.</p>
+    <p><b>Still missing.</b> There are no regression tests yet for the failure cases described here (the alternating balance feed, failed quote lookups). Those are the next thing to add.</p>
   </section>
 
   <section>

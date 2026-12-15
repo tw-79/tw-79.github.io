@@ -37,8 +37,8 @@
     <p class="lede">An internal assistant that answers questions about a large company's systems from its own documentation. Built on a three-engineer team during my summer 2026 internship in the Enterprise Architecture Group at Albertsons Companies.</p>
     <ul class="stack"><li>Python</li><li>React</li><li>Node/Express</li><li>Hybrid RAG</li><li>Knowledge graph</li><li>PostgreSQL + pgvector</li><li>SQLite FTS5</li><li>Ollama</li></ul>
     <ul class="facts">
-      <li><b>200,000+</b>Confluence pages in scope</li>
-      <li><b>2 min → 35 s</b>response time</li>
+      <li><b>200,000+</b>pages in the wiki (scope, not a test set)</li>
+      <li><b>2 min → 35 s</b>common questions, via shortcut answers</li>
       <li><b>1,316</b>entities in the knowledge graph</li>
       <li><b>0</b>data sent outside the network</li>
     </ul>
@@ -115,6 +115,13 @@
     <h2>Hardest challenge: good pages found, then thrown away</h2>
     <p>Answers were sometimes wrong even when the right page ranked first. Profiling showed why. To fits model input limit, retrieved pages were being cut to a fixed length, which discarded 89% of the top-ranked page while leaving more than 40% of the model's input space unused.</p>
     <p>I redesigned how that space is allocated across the retrieved sources. I also exposed what each search method contributed to an answer, so a user can see where it came from and judge whether to trust it.</p>
+  </section>
+
+  <section>
+    <h2>How to read the numbers</h2>
+    <p><b>200,000+ pages</b> is the size of the wiki the assistant was built for. The filtering pipeline was tested on about 2,000 of those pages, not on all of them.</p>
+    <p><b>2 minutes to 35 seconds</b> applies to common questions that have a shortcut answer, which skip the model call. It is not a figure for every question.</p>
+    <p><b>89% and 40%</b> come from profiling the context-truncation problem described above. This page reports no answer-accuracy figure.</p>
   </section>
 
   <section>
