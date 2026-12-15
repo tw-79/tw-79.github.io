@@ -178,3 +178,14 @@ code { font-family: var(--mono); font-size: 0.88em; }
 .file { font: 0.78rem/1 var(--mono); color: var(--accent); margin: 1.5rem 0 -0.6rem; }
 .pcard h2 a { color: inherit; }
 .pcard h2 a:hover { color: var(--accent); text-decoration: none; }
+
+/* inline architecture diagram */
+.diagram svg { width: 100%; height: auto; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 0.5rem; }
+.diagram .b { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+.diagram .b.acc { stroke: var(--accent); }
+.diagram .store { fill: none; stroke: var(--line); stroke-dasharray: 4 3; }
+.diagram .t { fill: var(--strong); font: 700 13px var(--sans); text-anchor: middle; }
+.diagram .s { fill: var(--muted); font: 9.5px var(--mono); text-anchor: middle; }
+.diagram .l { fill: var(--accent); font: 600 10px var(--mono); letter-spacing: 0.14em; }
+.diagram .a { stroke: var(--muted); stroke-width: 1.3; fill: none; }
+.diagram .ahf { fill: var(--muted); }
