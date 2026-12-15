@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projects · Thomas Wang</title>
-<meta name="description" content="Projects by Thomas Wang, full-stack software engineer: an enterprise AI assistant, a trading research platform, and a sermon search engine, each with context and a case study.">
+<meta name="description" content="Projects by Thomas Wang, full-stack software engineer: an enterprise AI assistant, a trading research platform, a sermon search engine and a browser AI sidebar, each with context and a case study.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
@@ -32,9 +32,9 @@
 <main class="wrap">
 
   <div class="page-head">
-    <h1>Projects <small>5</small></h1>
-    <p>I am Thomas, a full-stack software engineer and data science student at UC Davis. These are the AI retrieval and market-data systems I have built and run. Each card says why the project exists, what I built, and the hardest problem in it.</p>
-    <p>Three of them are in real use and have a full case study. The source for those is private, so the case studies carry the design, the numbers and short code excerpts.</p>
+    <h1>Projects <small>6</small></h1>
+    <p>I am Thomas, a full-stack software engineer and data science student at UC Davis. These are the AI, market-data and browser tools I have built and run. Each card says why the project exists, what I built, and the hardest problem in it.</p>
+    <p>Four of them are in real use and have a full case study. The source for those is private, so the case studies carry the design, the numbers and short code excerpts.</p>
   </div>
 
   <div class="cards">
@@ -82,6 +82,21 @@
       </dl>
       <p class="meta">Python · Flask · SQLite FTS5 · Whisper<br>Community · 484 videos · 3 languages</p>
       <p class="plinks"><a href="projects/sermon-search.html">case study</a><span>source private</span></p>
+    </article>
+
+    <article class="pcard reveal">
+      <h2>Clauside</h2>
+      <p class="desc">A browser sidebar extension for Firefox and Chrome that reads the page you are on and answers questions about it with Claude or ChatGPT.</p>
+      <dl>
+        <dt>Why it exists</dt>
+        <dd>Asking an AI about a page usually means copying text into another tab, or using a hosted assistant that routes the page through its own servers. Clauside has no server: the browser calls the model provider directly with the user's own API key, and chats stay on the device.</dd>
+        <dt>What I built</dt>
+        <dd>Page capture across every frame, with links, form state and an optional screenshot; streaming answers with web search and sources from two providers behind one interface; whole-PDF reading; and one codebase that builds for both browsers.</dd>
+        <dt>Hardest part</dt>
+        <dd>Local PDFs. Firefox blocks extensions from reading files on disk, and a script helper could not get macOS folder access, so the final version uses a small signed Swift helper app that can ask for folder access.</dd>
+      </dl>
+      <p class="meta">JavaScript · Manifest V3 · Swift<br>Personal · 18 versions since Nov 2026</p>
+      <p class="plinks"><a href="projects/clauside.html">case study</a><span>source private</span></p>
     </article>
 
     <article class="pcard reveal">
@@ -166,6 +181,7 @@
         <li><a href="projects/alchemist.html">Alchemist</a><span>AI assistant</span></li>
         <li><a href="projects/trading-platform.html">Trading research platform</a><span>Market data</span></li>
         <li><a href="projects/sermon-search.html">Sermon search</a><span>Search and Q&amp;A</span></li>
+        <li><a href="projects/clauside.html">Clauside</a><span>Browser extension</span></li>
       </ul></div>
       <div><h4>About</h4><ul>
         <li><a href="#experience">Experience</a></li>

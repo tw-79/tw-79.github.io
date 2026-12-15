@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clauside · Thomas Wang</title>
+<meta name="description" content="Case study: Clauside, a browser sidebar extension that lets you ask Claude or ChatGPT about the page you are reading, with no server in between.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
+<link rel="stylesheet" href="../style.css">
+<script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+</head>
+<body id="top">
+
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="name" href="../">Thomas Wang</a>
+    <ul class="links">
+      <li><a class="on" href="../">Projects</a></li>
+      <li><a href="../#experience">Experience</a></li>
+      <li><a href="../#about">About</a></li>
+      <li><a href="../#contact">Contact</a></li>
+      <li class="sep"><button class="theme-btn" type="button" aria-label="Switch between light and dark theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button></li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap case">
+
+  <div class="case-head">
+    <a class="crumb" href="../">← all projects</a>
+    <h1>Clauside</h1>
+    <p class="lede">A browser sidebar extension that reads the page you are on and answers questions about it with Claude or ChatGPT. It has no server of its own: requests go straight from the browser to the model provider.</p>
+    <ul class="stack"><li>JavaScript</li><li>WebExtensions Manifest V3</li><li>Anthropic Messages API</li><li>OpenAI Responses API</li><li>Swift</li><li>KaTeX</li></ul>
+    <ul class="facts">
+      <li><b>2</b>browsers from one codebase</li>
+      <li><b>2</b>model providers</li>
+      <li><b>18</b>versions, 0.3.1 to 0.8.6</li>
+      <li><b>2,400</b>lines in the sidebar script</li>
+      <li><b>0</b>servers or analytics</li>
+    </ul>
+    <p class="note">The source is private. This page describes the design; the screenshot uses a made-up demo article.</p>
+  </div>
+
+  <figure>
+    <img src="../assets/clauside.png" alt="Clauside open beside a demo article, showing a streamed summary with a table and its web search steps" width="640" height="400" loading="lazy">
+    <figcaption>The sidebar next to a demo page: the question, the search and reading steps, and a streamed answer with a table.</figcaption>
+  </figure>
+
+  <section>
+    <h2>The problem</h2>
+    <p>Asking an AI model about a web page usually means copying text into another tab, and losing the tables, links and anything inside embedded frames on the way. Hosted assistants that avoid the copying route the page through their own servers.</p>
+    <p>Clauside keeps the assistant beside the page and removes the middle layer. The user brings their own API key, and the page content, questions and answers travel only between the browser and the provider they picked. Chats and keys are stored on the device.</p>
+  </section>
+
+  <section>
+    <h2>Architecture and trade-offs</h2>
+    <ol class="flow">
+      <li><b>Capture the page</b><span>Text from every frame, plus links, the meta description, highlighted text and form state. Optionally a downscaled screenshot of the visible area.</span></li>
+      <li><b>Build the request</b><span>The provider is inferred from the model id. A page or PDF already sent in this chat is not sent again while it is unchanged, and only the newest screenshot is kept.</span></li>
+      <li><b>Stream the answer</b><span>Text, summarized reasoning, web search calls and source links stream into the same interface for both providers.</span></li>
+      <li><b>Render and store</b><span>Markdown and LaTeX math (bundled KaTeX) are rendered in the panel. Chats are saved to local extension storage and merged across windows.</span></li>
+    </ol>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Decision</th><th>Chosen</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Backend</td><td>None. The browser calls the provider's API directly</td><td>Nothing to host, and no third party ever holds page content or keys.</td></tr>
+        <tr><td>Two browsers</td><td>One shared codebase with a one-line API shim and a build script</td><td>Firefox uses a sidebar and Chrome a side panel with a service worker. Only the manifest and background script differ.</td></tr>
+        <tr><td>Two providers</td><td>One interface, two request paths</td><td>Each provider streams in a different event format, so both are mapped onto the same set of interface updates.</td></tr>
+        <tr><td>Screenshots</td><td>Sent with the request, never stored</td><td>They help with visual pages but are the most sensitive thing captured.</td></tr>
+        <tr><td>Math rendering</td><td>KaTeX shipped inside the extension</td><td>Manifest V3 extensions cannot load remote scripts.</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Hardest challenge: reading local PDFs</h2>
+    <p>Online PDFs are simple: the extension fetches the file and sends it whole as a document. A PDF opened from disk is different, because Firefox does not let an extension read <code>file://</code> pages. It took three attempts.</p>
+    <ol class="flow">
+      <li><b>Attach by hand</b><span>A file button and drag-and-drop. It worked, but the user had to find the file they were already looking at.</span></li>
+      <li><b>Native messaging helper in Python</b><span>A small local program the extension can ask for a file. A plain script has no way to make macOS show its folder-access prompt, so protected folders stayed out of reach.</span></li>
+      <li><b>Signed helper app in Swift</b><span>A signed app lets macOS ask the user for folder access. The file dialog stays as the fallback, and the panel explains helper errors in plain words.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Result</h2>
+    <p>In use in Firefox and Chrome. Firefox builds are signed through Mozilla's unlisted channel so they install permanently; the Chrome build is packaged with a setup guide for people I share it with. Eighteen versions shipped between early November and mid December 2026.</p>
+    <p>Later versions added file attachments by paperclip, paste or drop, image previews in the chat, a guard against double sends, and merging of chats saved from several windows instead of overwriting them.</p>
+    <p>Not done: there is no automated test suite, and it is not listed in a public extension store.</p>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-cols">
+      <div><h4>Projects</h4><ul>
+        <li><a href="alchemist.html">Alchemist</a><span>AI assistant</span></li>
+        <li><a href="trading-platform.html">Trading research platform</a><span>Market data</span></li>
+        <li><a href="sermon-search.html">Sermon search</a><span>Search and Q&amp;A</span></li>
+        <li><a href="clauside.html">Clauside</a><span>Browser extension</span></li>
+      </ul></div>
+      <div><h4>About</h4><ul>
+        <li><a href="../#experience">Experience</a></li>
+        <li><a href="../#about">About Thomas</a></li>
+      </ul></div>
+      <div><h4>Contact</h4><ul>
+        <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
+        <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+        <li><a href="https://github.com/tw-79">GitHub</a></li>
+      </ul></div>
+    </div>
+    <p class="copy">© 2026 Thomas Wang.</p>
+  </div>
+</footer>
+
+<a class="to-top" href="#top" aria-label="Back to top">↑</a>
+<script src="../site.js"></script>
+
+</body>
+</html>

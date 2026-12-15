@@ -65,7 +65,7 @@ section { padding: 3.25rem 0 0; }
 section > .sub { margin: 0 0 1.5rem; max-width: 43rem; color: var(--muted); }
 
 /* project cards */
-.cards { display: grid; gap: 1.25rem; align-items: stretch; }
+.cards { display: grid; gap: 1.25rem; align-items: start; }
 @media (min-width: 46rem) { .cards { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 64rem) { .cards { grid-template-columns: 1fr 1fr 1fr; } }
 .pcard { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); padding: 1.15rem 1.15rem 1rem; display: flex; flex-direction: column; transition: transform 0.25s var(--ease), border-color 0.25s; }
