@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thomas Wang · Full-stack software engineer</title>
-<meta name="description" content="Full-stack software engineer building AI and market-data systems. Case studies: an enterprise RAG assistant, a trading research platform, and a sermon search engine.">
+<meta name="description" content="Full-stack software engineer building AI and market-data systems. Projects: an enterprise RAG assistant, a trading research platform, and a sermon search engine.">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="home">
 
@@ -13,10 +14,10 @@
   <div class="wrap wide bar">
     <a class="name" href="./">Thomas Wang</a>
     <ul class="links">
-      <li><a href="#work">work</a></li>
-      <li><a href="#path">path</a></li>
-      <li><a href="#toolbox">toolbox</a></li>
-      <li><a href="#hello">say hello</a></li>
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#contact">Contact</a></li>
     </ul>
   </div>
 </header>
@@ -25,116 +26,101 @@
 
   <div class="hero">
     <div>
-      <span class="label">Full-stack software engineer · AI and market data</span>
-      <h1>I build software that has to be <em>right</em>.</h1>
-      <p class="hook">An AI assistant over a company's <mark>200,000-page wiki</mark>. A research platform for my own trading. A way to find one sentence in <mark>630 hours</mark> of sermons.</p>
-      <p class="aside">I'm Thomas, a data science student at UC Davis, class of 2027, and I'm open to software engineering roles.</p>
+      <h1>Thomas Wang</h1>
+      <p class="role">Full-stack software engineer · AI and market-data systems</p>
+      <p class="hook">Data science student at UC Davis, class of 2027. I build retrieval and data systems end to end, from the storage layer to the web interface, and run them in production.</p>
       <div class="cta">
-        <a class="btn" href="#work">See the work</a>
-        <a href="mailto:twan92537@gmail.com">or just email me</a>
+        <a class="btn primary" href="#projects">View projects <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn" href="https://github.com/tw-79">GitHub</a>
+        <a class="btn" href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a>
+        <a class="btn" href="mailto:twan92537@gmail.com">Email</a>
       </div>
     </div>
     <!-- Photo spot. To add the photo: save it as assets/photo.jpg (square, about 800x800),
          then replace the <span> below with:
          <img src="assets/photo.jpg" alt="Thomas Wang" width="800" height="800"> -->
-    <figure class="snap">
-      <div class="pic"><span aria-hidden="true">TW</span></div>
-      <figcaption>Thomas · UC Davis '27</figcaption>
-    </figure>
+    <div class="portrait"><span aria-hidden="true">TW</span></div>
   </div>
 
-  <ul class="ledger" aria-label="Work in numbers">
-    <li>Wiki pages behind the Albertsons assistant <b>200,000+</b></li>
-    <li>Lines of Python in the trading platform <b>26,000</b></li>
-    <li>Hours of sermons made searchable <b>630</b></li>
-    <li>Labelled ticker-days for backtests <b>40,889</b></li>
-  </ul>
+  <section id="projects">
+    <h2>Projects</h2>
 
-  <section id="work">
-    <span class="label">Selected work</span>
-    <h2>Three things I built, and what went wrong along the way</h2>
-    <p class="lede">Each has a full write-up: the problem, the design, the trade-offs, and the bug that took longest.</p>
-
-    <article class="entry">
-      <div class="num" aria-hidden="true">01</div>
-      <div>
-        <h3><a href="projects/alchemist.html">Alchemist, an AI architecture assistant</a></h3>
-        <p>Answers questions about a large company's systems from its own documentation, on open-source models that run inside the network. I built it on a three-engineer team at Albertsons.</p>
-        <p class="margin-note">The right page ranked first, and then 89% of it was cut off before the model ever saw it.</p>
-        <ul class="stack"><li>Python</li><li>React</li><li>hybrid RAG</li><li>pgvector</li><li>Ollama</li></ul>
-        <a class="more" href="projects/alchemist.html">Read the write-up →</a>
+    <article class="card project reveal">
+      <h3><a href="projects/alchemist.html">Alchemist: Enterprise AI Architecture Assistant</a></h3>
+      <p class="hook">Internal assistant that answers architecture questions from a 200,000+ page company wiki without sending data outside the network, built with Python, React and local open-source LLMs. Three-engineer team, Albertsons internship.</p>
+      <ul class="points">
+        <li>Engineered a hybrid retrieval pipeline that fuses embedding search with BM25 keyword search, so plain-English questions and internal acronyms both resolve; added deterministic shortcut answers that cut response time from about 2 minutes to about 35 seconds.</li>
+        <li>Constructed a knowledge graph of systems and their dependencies from documentation, and used it to expand each query to pages about related systems.</li>
+        <li>Architected the production data path: a PostgreSQL + pgvector backend swappable with SQLite through one setting, and a guarded wiki write path verified by an independent second parser and checksum concurrency checks.</li>
+      </ul>
+      <p class="callout"><b>Hardest constraint:</b> a local model's small context window. Profiling showed naive truncation discarded 89% of the top-ranked source while leaving over 40% of the window unused, so I redesigned how the context budget is allocated.</p>
+      <div class="foot-row">
+        <ul class="stack"><li>Python</li><li>React</li><li>PostgreSQL + pgvector</li><li>SQLite FTS5</li><li>Ollama</li></ul>
+        <a class="more" href="projects/alchemist.html">Case study <span class="arrow" aria-hidden="true">→</span></a>
       </div>
-      <div class="plate" aria-hidden="true"><pre>question
-  ├─ vector search ───┐
-  ├─ keyword search ──┼─ fuse ─ answer
-  └─ knowledge graph ─┘
-
-2 min → 35 s</pre><span class="cap">fig. 1: three ways to find a page</span></div>
     </article>
 
-    <article class="entry">
-      <div class="num" aria-hidden="true">02</div>
-      <div>
-        <h3><a href="projects/trading-platform.html">A trading research platform</a></h3>
-        <p>After each market close it scans tick data, works out whether large off-exchange trades were buys or sells, and grades its own past signals. It can read my accounts and cannot place an order.</p>
-        <p class="margin-note">Volatility read 110%. The math was fine. The data was flipping every other day.</p>
-        <ul class="stack"><li>Python</li><li>FastAPI</li><li>SQLite</li><li>JavaScript</li><li>MCP</li></ul>
-        <a class="more" href="projects/trading-platform.html">Read the write-up →</a>
+    <article class="card project reveal">
+      <h3><a href="projects/trading-platform.html">Trading Research and Market Analytics Platform</a></h3>
+      <p class="hook">Read-only platform that consolidates broker, tick and options data into one auditable daily market view, built with Python, FastAPI and SQLite. In daily use since June 2026.</p>
+      <ul class="points">
+        <li>Engineered a dark-pool block classifier that signs $1M+ off-exchange trades with the Lee-Ready method against point-in-time quotes; parallelized trade paging across 6 time windows and quote lookups across 16 workers, cutting a heavily traded ticker from 2 to 3 minutes to under one.</li>
+        <li>Orchestrated six post-close scanners as an isolated subprocess that streams progress to a 112-route FastAPI application, archives every scan, and grades past signals against forward returns.</li>
+        <li>Automated a labelled dataset of 40,889 ticker-days (indicators plus 1, 3, 5 and 10-day forward returns) with guards against spliced price series and unclosed sessions, and exposed a companion research database to Claude through an MCP server with five read-only tools.</li>
+      </ul>
+      <p class="callout"><b>Hardest constraint:</b> unreliable vendor data. A balance feed that alternated every other day inflated annualized volatility from about 30% to about 110%; an autocorrelation gate now detects the pattern and switches to two-day returns.</p>
+      <div class="foot-row">
+        <ul class="stack"><li>Python</li><li>FastAPI</li><li>SQLite</li><li>JavaScript</li><li>Claude API</li><li>MCP</li></ul>
+        <a class="more" href="projects/trading-platform.html">Case study <span class="arrow" aria-hidden="true">→</span></a>
       </div>
-      <div class="plate"><img src="assets/macro-chart.png" alt="Line chart from the platform comparing stock indexes, Treasury yields and oil over one month" loading="lazy"><span class="cap">fig. 2: stocks, yields and oil on one scale</span></div>
     </article>
 
-    <article class="entry">
-      <div class="num" aria-hidden="true">03</div>
-      <div>
-        <h3><a href="projects/sermon-search.html">Sermon search and Q&amp;A</a></h3>
-        <p>My church had 14 years of sermon videos and no way to find anything in them. Now you can ask a question in Chinese or English and land on the exact second it was said.</p>
-        <p class="margin-note">A made-up Bible reference is worse than no answer, so code checks every quote against the recording.</p>
-        <ul class="stack"><li>Python</li><li>Flask</li><li>FTS5</li><li>embeddings</li><li>Whisper</li></ul>
-        <a class="more" href="projects/sermon-search.html">Read the write-up →</a>
+    <article class="card project reveal">
+      <h3><a href="projects/sermon-search.html">Sermon Search and Q&amp;A Engine</a></h3>
+      <p class="hook">Search and question-answering system that returns the exact second a topic was discussed across 630 hours of Chinese-language sermons, built with Python, SQLite FTS5 and multilingual embeddings.</p>
+      <ul class="points">
+        <li>Engineered hybrid retrieval over 32,797 passages that merges three ranked lists (summary keywords, transcript keywords, 1,024-dimension embeddings) with Reciprocal Rank Fusion, avoiding any need to reconcile their score scales.</li>
+        <li>Automated the ingestion pipeline: Whisper transcription at about 14 times real time, LLM extraction of a structured summary per sermon, and a mechanical verifier that rejects any citation not found in the transcript within 90 seconds of its timestamp.</li>
+        <li>Built a tool-calling Claude agent with 12 tools, including a sandboxed read-only SQL tool with per-call connections, a 5-second timeout and a 200-row cap.</li>
+      </ul>
+      <p class="callout"><b>Hardest constraint:</b> Chinese has no word boundaries. SQLite's trigram tokenizer could not match two-character words, so the keyword index uses character bigrams with traditional-to-simplified normalization and an overlap filter to drop noise matches.</p>
+      <div class="foot-row">
+        <ul class="stack"><li>Python</li><li>Flask</li><li>SQLite FTS5</li><li>Embeddings</li><li>Whisper</li><li>Claude API</li></ul>
+        <a class="more" href="projects/sermon-search.html">Case study <span class="arrow" aria-hidden="true">→</span></a>
       </div>
-      <div class="plate" aria-hidden="true"><pre>audio ─ transcript ─ card
-                       │
-      quote within ±90 s of
-      where the card says?
-
-        yes → keep, link to it
-        no  → throw it out</pre><span class="cap">fig. 3: no evidence, no citation</span></div>
     </article>
 
-    <ul class="rows">
-      <li>
-        <h3><a href="https://tw-79.github.io/QQQ-regression">Stock return regression analysis</a></h3>
-        <p>Five years of QQQ data through ordinary least squares, with ANOVA, a partial F-test, VIF and residual diagnostics. Found a statistically significant mean-reversion effect (p &lt; 0.001). Python, statsmodels.</p>
-      </li>
-      <li>
-        <h3>Income classification model</h3>
-        <p>Logistic regression on 30,000+ census records with BIC backward selection and influence diagnostics; 80.5% classification accuracy. R.</p>
-      </li>
-    </ul>
+    <div class="grid two">
+      <article class="card small reveal">
+        <h3><a href="https://tw-79.github.io/QQQ-regression">Stock Return Regression Analysis</a></h3>
+        <p>Modeled 5 years of QQQ returns with OLS regression, validated with ANOVA, a partial F-test, VIF and residual diagnostics, and identified a statistically significant mean-reversion effect (p &lt; 0.001). Python, statsmodels.</p>
+      </article>
+      <article class="card small reveal">
+        <h3>Income Classification Model</h3>
+        <p>Built a logistic regression classifier on 30,000+ census records, selected features by BIC backward elimination, and screened influential points with Cook's distance and leverage, reaching 80.5% accuracy. R.</p>
+      </article>
+    </div>
   </section>
 
-  <section id="path">
-    <span class="label">Path so far</span>
-    <h2>Where I've worked</h2>
-    <ol class="timeline">
+  <section id="experience">
+    <h2>Experience</h2>
+    <ol class="timeline reveal">
       <li>
         <span class="when">June to September 2026</span>
         <h3>Software Engineering Intern, AI Platform</h3>
         <span class="org">Albertsons Companies · Enterprise Architecture Group</span>
-        <p>Built the retrieval system, knowledge graph and production data path for Alchemist on a three-engineer team.</p>
+        <p>Engineered the retrieval pipeline, knowledge graph and production data path for an internal AI architecture assistant on a three-engineer team.</p>
       </li>
       <li>
-        <span class="when">UC Davis</span>
         <h3>Director of Finance &amp; External Relations</h3>
-        <span class="org">Machine Learning Student Network</span>
-        <p>I look after the club's budget and sponsorships and report to the board.</p>
+        <span class="org">Machine Learning Student Network · UC Davis</span>
+        <p>Manage the organization's budget and industry sponsorships, and present financial reports to the board.</p>
       </li>
       <li>
         <span class="when">June 2023 to present</span>
         <h3>Finance Team Lead</h3>
         <span class="org">Church volunteer</span>
-        <p>Lead a three-person committee that budgets three annual events for 2,500+ attendees.</p>
+        <p>Lead a three-person committee budgeting three annual events for 2,500+ attendees.</p>
       </li>
       <li>
         <span class="when">Expected June 2027</span>
@@ -144,23 +130,25 @@
     </ol>
   </section>
 
-  <section id="toolbox">
-    <span class="label">Toolbox</span>
-    <h2>What I reach for</h2>
-    <dl class="toolbox">
-      <div><dt>Languages</dt><dd>Python most days, then SQL, JavaScript and R.</dd></div>
-      <div><dt>Backend and data</dt><dd>FastAPI, Flask, Node/Express, SQLite with full-text search, PostgreSQL with pgvector, pandas and NumPy.</dd></div>
-      <div><dt>AI systems</dt><dd>Search that mixes keywords with meaning, embeddings, knowledge graphs, agents that call tools, MCP servers, and local models through Ollama.</dd></div>
-      <div><dt>Frontend</dt><dd>React when a team uses it, plain HTML, CSS and JavaScript when I get to choose.</dd></div>
-      <div><dt>Keeping it running</dt><dd>Self-hosted services on a Mac mini, scheduled jobs, a private network with Tailscale, Git.</dd></div>
-      <div><dt>Spoken</dt><dd>English and Mandarin Chinese.</dd></div>
+  <section id="skills">
+    <h2>Skills</h2>
+    <dl class="skills reveal">
+      <div><dt>Languages</dt><dd><ul class="stack"><li>Python</li><li>SQL</li><li>JavaScript</li><li>R</li></ul></dd></div>
+      <div><dt>Backend and data</dt><dd><ul class="stack"><li>FastAPI</li><li>Flask</li><li>Node/Express</li><li>SQLite FTS5</li><li>PostgreSQL + pgvector</li><li>pandas</li><li>NumPy</li></ul></dd></div>
+      <div><dt>AI systems</dt><dd><ul class="stack"><li>Hybrid retrieval (RAG)</li><li>Embeddings</li><li>Knowledge graphs</li><li>Tool-calling agents</li><li>MCP servers</li><li>Ollama</li></ul></dd></div>
+      <div><dt>Frontend</dt><dd><ul class="stack"><li>React</li><li>HTML/CSS</li><li>JavaScript</li><li>Server-sent events</li></ul></dd></div>
+      <div><dt>Operations</dt><dd><ul class="stack"><li>Self-hosted services</li><li>Scheduled jobs (launchd)</li><li>Tailscale</li><li>Git</li></ul></dd></div>
+      <div><dt>Spoken languages</dt><dd><ul class="stack"><li>English</li><li>Mandarin Chinese</li></ul></dd></div>
     </dl>
   </section>
 
-  <section id="hello">
-    <span class="label">Say hello</span>
-    <p class="hello"><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></p>
-    <p class="lede">Email is fastest. I'm also on <a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a> and <a href="https://github.com/tw-79">GitHub</a>.</p>
+  <section id="contact">
+    <h2>Contact</h2>
+    <div class="contact-row reveal">
+      <a class="btn primary" href="mailto:twan92537@gmail.com">twan92537@gmail.com</a>
+      <a class="btn" href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a>
+      <a class="btn" href="https://github.com/tw-79">GitHub</a>
+    </div>
   </section>
 
 </main>
@@ -168,9 +156,21 @@
 <footer class="site-foot">
   <div class="wrap wide">
     <span>Thomas Wang</span>
-    <span>Plain HTML and CSS. No frameworks, no trackers.</span>
+    <span>Full-stack software engineer</span>
   </div>
 </footer>
+
+<script>
+// Fade sections in as they scroll into view.
+(function () {
+  var items = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window)) { items.forEach(function (el) { el.classList.add("in"); }); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { rootMargin: "0px 0px -8% 0px" });
+  items.forEach(function (el) { io.observe(el); });
+})();
+</script>
 
 </body>
 </html>
