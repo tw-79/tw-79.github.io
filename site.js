@@ -1,12 +1,12 @@
-// Theme switch (light by default, remembers a switch to dark), scroll reveal, back-to-top.
+// Theme switch (dark by default, remembers a switch to light), scroll reveal, back-to-top.
 (function () {
   var root = document.documentElement;
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest && ev.target.closest(".theme-btn");
     if (!b) return;
-    var dark = root.getAttribute("data-theme") === "dark";
-    if (dark) root.removeAttribute("data-theme"); else root.setAttribute("data-theme", "dark");
-    try { localStorage.setItem("theme", dark ? "light" : "dark"); } catch (e) {}
+    var light = root.getAttribute("data-theme") === "light";
+    if (light) root.removeAttribute("data-theme"); else root.setAttribute("data-theme", "light");
+    try { localStorage.setItem("theme", light ? "dark" : "light"); } catch (e) {}
   });
 
   var items = document.querySelectorAll(".reveal");
