@@ -156,3 +156,10 @@ figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
 pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; overflow-x: auto; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 4; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
 .file { font-size: 0.82rem; color: var(--muted) !important; margin: 1.25rem 0 -0.5rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+/* hero photo spot + numbers strip */
+.portrait { width: min(20rem, 70vw); aspect-ratio: 1; border-radius: 50%; border: 4px solid var(--line); background: radial-gradient(circle at 30% 25%, var(--raised), var(--surface)); display: grid; place-items: center; overflow: hidden; margin: 0 auto; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); }
+.portrait span { font-size: 3.5rem; font-weight: 400; letter-spacing: -0.03em; color: var(--muted); }
+.portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (min-width: 56rem) { .portrait { margin: 0 0 0 auto; } }
+.stats.strip { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); border-top: 1px solid var(--line); padding-top: 2rem; }
