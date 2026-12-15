@@ -55,6 +55,18 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .theme-btn svg { width: 19px; height: 19px; }
 :root[data-theme="light"] .icon-sun, :root:not([data-theme="light"]) .icon-moon { display: none; }
 
+/* intro */
+.intro { display: grid; gap: 2rem; align-items: center; padding: 3rem 0 2.2rem; border-bottom: 1px solid var(--line); animation: rise 0.6s var(--ease) both; }
+@media (min-width: 46rem) { .intro { grid-template-columns: 1fr auto; gap: 3.5rem; } }
+.intro h1 { font: italic 600 clamp(2.2rem, 6vw, 2.9rem)/1.15 var(--serif); color: var(--strong); margin: 0 0 0.5rem; }
+.intro .tagline { font: italic 500 1.3rem/1.4 var(--serif); color: var(--accent); margin: 0 0 1rem; }
+.intro p { margin: 0; max-width: 36rem; }
+.intro .portrait { justify-self: center; width: min(13rem, 55vw); }
+#projects { padding-top: 2.2rem; }
+#projects .sec-title { margin-bottom: 1.25rem; }
+.pcard .desc { flex: 1; }
+.cards { align-items: stretch !important; }
+
 /* page heading */
 .page-head { padding: 2.6rem 0 1.6rem; border-bottom: 1px solid var(--line); margin-bottom: 1.75rem; }
 .page-head h1, .sec-title { font: italic 600 2.5rem/1.15 var(--serif); color: var(--strong); margin: 0 0 0.6rem; }
@@ -164,3 +176,5 @@ figcaption { font-size: 0.87rem; color: var(--muted); margin-top: 0.6rem; }
 pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1rem; overflow-x: auto; font: 13px/1.6 var(--mono); tab-size: 4; }
 code { font-family: var(--mono); font-size: 0.88em; }
 .file { font: 0.78rem/1 var(--mono); color: var(--accent); margin: 1.5rem 0 -0.6rem; }
+.pcard h2 a { color: inherit; }
+.pcard h2 a:hover { color: var(--accent); text-decoration: none; }

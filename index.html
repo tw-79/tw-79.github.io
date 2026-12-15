@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Projects · Thomas Wang</title>
+<title>Thomas Wang · Full-stack software engineer</title>
 <meta name="description" content="Projects by Thomas Wang, full-stack software engineer: an enterprise AI assistant, a trading research platform, a sermon search engine and a browser AI sidebar, each with context and a case study.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,10 +17,10 @@
   <div class="wrap bar">
     <a class="name" href="./">Thomas Wang</a>
     <ul class="links">
-      <li><a class="on" href="#top">Projects</a></li>
-      <li><a href="#experience">Experience</a></li>
-      <li><a href="#about">About</a></li>
-      <li><a href="#contact">Contact</a></li>
+      <li><a class="on" href="#projects">Projects</a></li>
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
       <li class="sep"><button class="theme-btn" type="button" aria-label="Switch between light and dark theme">
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -31,144 +31,69 @@
 
 <main class="wrap">
 
-  <div class="page-head">
-    <h1>Projects <small>6</small></h1>
-    <p>I am Thomas, a full-stack software engineer and data science student at UC Davis. These are the AI, market-data and browser tools I have built and run. Each card says why the project exists, what I built, and the hardest problem in it.</p>
-    <p>Four of them are in real use and have a full case study. The source for those is private, so the case studies carry the design, the numbers and short code excerpts.</p>
+  <div class="intro">
+    <div>
+      <h1>Hey, I am Thomas</h1>
+      <p class="tagline">full-stack software engineer. AI and market-data systems.</p>
+      <p>I am a data science student at UC Davis, class of 2027. I build retrieval and data systems end to end and run them in production. In summer 2026 I interned on the AI platform team at Albertsons.</p>
+      <ul class="chips">
+        <li><a href="https://github.com/tw-79">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+        <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+      </ul>
+    </div>
+    <!-- Photo spot. To add the photo: save it as assets/photo.jpg (square, about 800x800),
+         then replace the <span> below with:
+         <img src="assets/photo.jpg" alt="Thomas Wang" width="800" height="800"> -->
+    <div class="portrait"><span aria-hidden="true">TW</span></div>
   </div>
 
-  <div class="cards">
+  <section id="projects">
+    <h2 class="sec-title">Projects <small>6</small></h2>
+    <div class="cards">
 
     <article class="pcard reveal">
-      <h2>Alchemist</h2>
-      <p class="desc">An internal AI assistant that answers architecture questions from a 200,000+ page company wiki, running entirely on local open-source models so no data leaves the network.</p>
-      <dl>
-        <dt>Why it exists</dt>
-        <dd>Architects kept answering the same questions: which system owns this data, what depends on that service. The answers were in the wiki, but ordinary search handled the internal acronyms badly, and sending the documentation to an outside AI service was not acceptable.</dd>
-        <dt>What I built</dt>
-        <dd>The retrieval pipeline, which fuses embedding search with BM25 keyword search; a knowledge graph of systems and their dependencies that widens each query to related pages; and the production data path on PostgreSQL + pgvector. Common questions went from about 2 minutes to about 35 seconds.</dd>
-        <dt>Hardest part</dt>
-        <dd>A local model's small context window. Naive truncation threw away 89% of the top-ranked source while leaving over 40% of the window unused, so I redesigned how the context budget is allocated.</dd>
-      </dl>
-      <p class="meta">Python · React · pgvector · Ollama<br>Internship at Albertsons, 2026 · team of 3</p>
-      <p class="plinks"><a href="projects/alchemist.html">case study</a><span>employer-owned, no code</span></p>
+      <h2><a href="projects/alchemist.html">Alchemist</a></h2>
+      <p class="desc">Internal AI assistant that answers architecture questions from a 200,000+ page company wiki, running on local models so no data leaves the network.</p>
+      <p class="meta">Python · React · pgvector<br>Albertsons internship · team of 3</p>
+      <p class="plinks"><a href="projects/alchemist.html">case study</a><span>employer-owned</span></p>
     </article>
 
     <article class="pcard reveal">
-      <h2>Trading Research Platform</h2>
-      <p class="desc">A read-only platform that turns broker, tick and options data into one daily, auditable view of the market. It cannot place trades by design.</p>
-      <dl>
-        <dt>Why it exists</dt>
-        <dd>I manage my own U.S. equity portfolio. What I needed each day was spread across three brokers, a tick-data vendor and news feeds, and the signals I care about (large off-exchange trades, options flow) are not shown by any retail app. I wanted them computed the same way every day, recorded, and later graded.</dd>
-        <dt>What I built</dt>
-        <dd>A dark-pool block classifier that signs $1M+ off-exchange trades with the Lee-Ready method; six post-close scanners feeding a 112-route FastAPI app; a 40,889 ticker-day labelled dataset with forward returns; and an MCP server that gives Claude five read-only query tools.</dd>
-        <dt>Hardest part</dt>
-        <dd>Unreliable vendor data. A balance feed that alternated every other day inflated annualized volatility from about 30% to about 110%, so an autocorrelation gate now detects the pattern and switches to two-day returns.</dd>
-      </dl>
-      <p class="meta">Python · FastAPI · SQLite · JavaScript<br>Personal · in daily use since June 2026</p>
-      <p class="plinks"><a href="projects/trading-platform.html">case study</a><span>source private</span></p>
+      <h2><a href="https://github.com/tw-79/trading-research-platform">Trading Research Platform</a></h2>
+      <p class="desc">Read-only platform that turns broker, tick and options data into one auditable daily market view, with a dark-pool block classifier and six post-close scanners.</p>
+      <p class="meta">Python · FastAPI · SQLite<br>In daily use since June 2026</p>
+      <p class="plinks"><a href="https://github.com/tw-79/trading-research-platform">github</a><a href="projects/trading-platform.html">case study</a></p>
     </article>
 
     <article class="pcard reveal">
-      <h2>Sermon Search</h2>
-      <p class="desc">A search and question-answering system that returns the exact second a topic was discussed, across 630 hours of Chinese-language sermons.</p>
-      <dl>
-        <dt>Why it exists</dt>
-        <dd>A church had 14 years of sermon videos with titles and dates and nothing else. Finding one meant remembering the year or watching hours of video. A plain AI summary would not do, because a made-up Bible reference is worse than no answer, so every claim had to trace back to the recording.</dd>
-        <dt>What I built</dt>
-        <dd>Hybrid retrieval over 32,797 passages that merges three ranked lists with Reciprocal Rank Fusion; an ingestion pipeline with Whisper transcription and a verifier that rejects any citation not found within 90 seconds of its timestamp; and a Claude agent with 12 tools.</dd>
-        <dt>Hardest part</dt>
-        <dd>Chinese has no word boundaries. SQLite's trigram tokenizer could not match two-character words, so the keyword index uses character bigrams, traditional-to-simplified normalization, and an overlap filter to drop noise.</dd>
-      </dl>
-      <p class="meta">Python · Flask · SQLite FTS5 · Whisper<br>Community · 484 videos · 3 languages</p>
-      <p class="plinks"><a href="projects/sermon-search.html">case study</a><span>source private</span></p>
+      <h2><a href="https://github.com/tw-79/sermon-search">Sermon Search</a></h2>
+      <p class="desc">Search and Q&amp;A that returns the exact second a topic was discussed, across 630 hours of Chinese-language sermons.</p>
+      <p class="meta">Python · SQLite FTS5 · Whisper<br>484 videos · 3 languages</p>
+      <p class="plinks"><a href="https://github.com/tw-79/sermon-search">github</a><a href="projects/sermon-search.html">case study</a></p>
     </article>
 
     <article class="pcard reveal">
-      <h2>Clauside</h2>
-      <p class="desc">A browser sidebar extension for Firefox and Chrome that reads the page you are on and answers questions about it with Claude or ChatGPT.</p>
-      <dl>
-        <dt>Why it exists</dt>
-        <dd>Asking an AI about a page usually means copying text into another tab, or using a hosted assistant that routes the page through its own servers. Clauside has no server: the browser calls the model provider directly with the user's own API key, and chats stay on the device.</dd>
-        <dt>What I built</dt>
-        <dd>Page capture across every frame, with links, form state and an optional screenshot; streaming answers with web search and sources from two providers behind one interface; whole-PDF reading; and one codebase that builds for both browsers.</dd>
-        <dt>Hardest part</dt>
-        <dd>Local PDFs. Firefox blocks extensions from reading files on disk, and a script helper could not get macOS folder access, so the final version uses a small signed Swift helper app that can ask for folder access.</dd>
-      </dl>
-      <p class="meta">JavaScript · Manifest V3 · Swift<br>Personal · 18 versions since Nov 2026</p>
-      <p class="plinks"><a href="projects/clauside.html">case study</a><span>source private</span></p>
+      <h2><a href="https://github.com/tw-79/clauside">Clauside</a></h2>
+      <p class="desc">Browser sidebar for Firefox and Chrome that answers questions about the page you are on with Claude or ChatGPT, with no server in between.</p>
+      <p class="meta">JavaScript · Manifest V3 · Swift<br>18 versions shipped</p>
+      <p class="plinks"><a href="https://github.com/tw-79/clauside">github</a><a href="projects/clauside.html">case study</a></p>
     </article>
 
     <article class="pcard reveal">
-      <h2>QQQ Return Regression</h2>
-      <p class="desc">A statistical study of 5 years of QQQ daily returns.</p>
-      <dl>
-        <dt>What I did</dt>
-        <dd>Modeled returns with OLS regression and validated the model with ANOVA, a partial F-test, VIF and residual diagnostics.</dd>
-        <dt>Finding</dt>
-        <dd>A statistically significant mean-reversion effect (p &lt; 0.001).</dd>
-      </dl>
-      <p class="meta">Python · statsmodels<br>Statistics project</p>
-      <p class="plinks"><a href="https://tw-79.github.io/QQQ-regression">website</a></p>
+      <h2><a href="https://tw-79.github.io/QQQ-regression">QQQ Return Regression</a></h2>
+      <p class="desc">OLS regression on 5 years of QQQ daily returns that found a statistically significant mean-reversion effect (p &lt; 0.001).</p>
+      <p class="meta">Python · statsmodels</p>
+      <p class="plinks"><a href="https://tw-79.github.io/QQQ-regression">case study</a></p>
     </article>
 
     <article class="pcard reveal">
       <h2>Income Classification Model</h2>
-      <p class="desc">A logistic regression classifier that predicts income bracket from 30,000+ census records.</p>
-      <dl>
-        <dt>What I did</dt>
-        <dd>Selected features by BIC backward elimination and screened influential points with Cook's distance and leverage.</dd>
-        <dt>Result</dt>
-        <dd>80.5% classification accuracy.</dd>
-      </dl>
-      <p class="meta">R<br>Statistics project</p>
-      <p class="plinks"><span>write-up not published yet</span></p>
+      <p class="desc">Logistic regression on 30,000+ census records, with BIC feature selection, reaching 80.5% accuracy.</p>
+      <p class="meta">R</p>
+      <p class="plinks"><span>report coming</span></p>
     </article>
 
-  </div>
-
-  <section id="experience">
-    <h2 class="sec-title reveal">Experience</h2>
-    <ol class="timeline reveal">
-      <li>
-        <span class="when">2026 Jun–Sep</span>
-        <div><h3>Software Engineering Intern, AI Platform</h3> <span class="org">· Albertsons Companies, Enterprise Architecture Group</span>
-        <p>Engineered the retrieval pipeline, knowledge graph and production data path for Alchemist on a three-engineer team.</p></div>
-      </li>
-      <li>
-        <span class="when">UC Davis</span>
-        <div><h3>Director of Finance &amp; External Relations</h3> <span class="org">· Machine Learning Student Network</span>
-        <p>Manage the organization's budget and industry sponsorships, and present financial reports to the board.</p></div>
-      </li>
-      <li>
-        <span class="when">2023 Jun–now</span>
-        <div><h3>Finance Team Lead</h3> <span class="org">· Church volunteer</span>
-        <p>Lead a three-person committee budgeting three annual events for 2,500+ attendees.</p></div>
-      </li>
-      <li>
-        <span class="when">2027 Jun (expected)</span>
-        <div><h3>B.S. Data Science, minor in Accounting</h3> <span class="org">· University of California, Davis</span></div>
-      </li>
-    </ol>
-  </section>
-
-  <section id="about">
-    <h2 class="sec-title reveal">About</h2>
-    <div class="about reveal">
-      <div>
-        <p class="tagline">retrieval, data pipelines, and the web apps on top.</p>
-        <p>I build systems end to end, from the storage layer to the web interface, and keep them running. Most of my work is in Python, with SQLite or PostgreSQL underneath and React or plain JavaScript on top.</p>
-        <p id="contact">I am open to software engineering roles. The fastest way to reach me is email: <a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a>.</p>
-        <ul class="chips">
-          <li><a href="https://github.com/tw-79">GitHub</a></li>
-          <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
-          <li><a href="mailto:twan92537@gmail.com">Email</a></li>
-        </ul>
-      </div>
-      <!-- Photo spot. To add the photo: save it as assets/photo.jpg (square, about 800x800),
-           then replace the <span> below with:
-           <img src="assets/photo.jpg" alt="Thomas Wang" width="800" height="800"> -->
-      <div class="portrait"><span aria-hidden="true">TW</span></div>
     </div>
   </section>
 
@@ -178,14 +103,10 @@
   <div class="wrap">
     <div class="foot-cols">
       <div><h4>Projects</h4><ul>
-        <li><a href="projects/alchemist.html">Alchemist</a><span>AI assistant</span></li>
-        <li><a href="projects/trading-platform.html">Trading research platform</a><span>Market data</span></li>
-        <li><a href="projects/sermon-search.html">Sermon search</a><span>Search and Q&amp;A</span></li>
-        <li><a href="projects/clauside.html">Clauside</a><span>Browser extension</span></li>
-      </ul></div>
-      <div><h4>About</h4><ul>
-        <li><a href="#experience">Experience</a></li>
-        <li><a href="#about">About Thomas</a></li>
+        <li><a href="projects/alchemist.html">Alchemist</a><span>write-up</span></li>
+        <li><a href="https://github.com/tw-79/trading-research-platform">Trading Research Platform</a><span>GitHub</span></li>
+        <li><a href="https://github.com/tw-79/sermon-search">Sermon Search</a><span>GitHub</span></li>
+        <li><a href="https://github.com/tw-79/clauside">Clauside</a><span>GitHub</span></li>
       </ul></div>
       <div><h4>Contact</h4><ul>
         <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
