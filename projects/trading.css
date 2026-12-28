@@ -1,0 +1,91 @@
+.trading { max-width: var(--max); }
+.trading > section, .trading .case-head, .trading .details { max-width: 43rem; margin-inline: auto; }
+.trading .case-head { max-width: none; animation: none; padding-top: 1rem; }
+.trading .case-head .lede { max-width: 50rem; margin-bottom: 0; }
+.screens { border: 0; padding: 0; margin: 0.5rem 0 2rem; min-width: 0; position: relative; }
+.screens legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.screen-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1.5rem; margin-bottom: 0.9rem; }
+.screen-picker input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.screen-picker label { font-weight: 600; padding: 0.5rem 0; cursor: pointer; border-bottom: 2px solid transparent; }
+.screen-picker input:checked + label { border-color: currentColor; color: var(--accent); }
+.screen-picker input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 3px; }
+.screen-picker label:hover { color: var(--accent); }
+.screen-picker span { margin-left: auto; color: var(--muted); font-size: 0.94rem; }
+.screens figure { margin: 0; }
+.screens figure img { box-shadow: var(--shadow); }
+.screens figcaption { font-size: 1rem; }
+.screens:has(#home:checked) figure:not(.home),
+.screens:has(#scan:checked) figure:not(.scan),
+.screens:has(#flow:checked) figure:not(.flow-chart),
+.screens:has(#options:checked) figure:not(.options) { display: none; }
+@media (max-width: 42rem) {
+  .screen-picker { gap: 0 0.85rem; font-size: 1rem; justify-content: space-between; }
+  .screen-picker span { flex-basis: 100%; margin-top: 0.55rem; }
+}
+@media (max-width: 23rem) {
+  .screen-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .screen-picker label { text-align: center; }
+  .screen-picker span { grid-column: 1 / -1; text-align: center; }
+}
+.trading summary { color: var(--accent); cursor: pointer; font-size: 1rem; padding-block: 0.6rem; }
+.trading details { border-block: 1px solid var(--line); }
+.trading summary:focus-visible { outline: 2px solid var(--accent); }
+
+.arch { margin: 1.5rem 0 2rem; }
+.arch figcaption { max-width: 43rem; margin-inline: auto; font-size: 1rem; }
+.arch button { background: transparent; color: var(--accent); font: 600 1rem var(--sans); border: 0; padding: 0; cursor: pointer; }
+.arch .arch-open { width: 100%; text-align: right; cursor: zoom-in; }
+.arch-open:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+.arch svg { font-weight: 400; display: block; width: 100%; height: auto; pointer-events: none; }
+.arch-open svg { margin-top: .6rem; }
+html:has(.arch-view[open]) { overflow: hidden; }
+.arch-view {
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--text); border: 0; padding: 0;
+  width: 100%; max-width: none; height: 100dvh; max-height: none;
+}
+.arch-view[open] { display: flex; flex-direction: column; }
+.arch-view form { display: flex; gap: .4rem; align-items: center; padding: .5rem clamp(.25rem, 2vw, 2rem); border-bottom: 1px solid var(--line); }
+.arch-view strong { margin-right: auto; font: italic 600 1.25rem var(--serif); }
+.arch-view button { min-width: 44px; min-height: 44px; border-radius: .4rem; padding: 0 .5rem; }
+.arch-view button[aria-label] { font-size: 1.5rem; }
+.arch-view button:hover { background: var(--line); }
+.arch-view button:disabled { opacity: .4; cursor: default; }
+.arch-view output { width: 5ch; text-align: center; font: .95rem var(--mono); }
+.arch-scroll { flex: 1; overflow: auto; overscroll-behavior: contain; cursor: grab; user-select: none; display: flex; }
+.arch-scroll:active { cursor: grabbing; }
+.arch-scroll svg { flex: none; margin: auto; }
+.arch-view select { width: 8rem; min-height: 44px; padding: .3rem; background: var(--bg); color: var(--text); font: 600 1rem var(--sans); border: 1px solid var(--line); border-radius: .4rem; }
+@media (max-width: 45rem) {
+  .arch-view strong { display: none; }
+  .arch-view select { width: 5.6rem; }
+  .arch-view form { justify-content: space-evenly; gap: 0; flex-wrap: wrap; }
+}
+
+/* Keep the page grid visible between nodes in both themes. */
+.arch { --connector: #c2ccda; --outline: #727c89; }
+[data-theme="light"] .arch { --connector: #43536a; --outline: #8a94a2; }
+.arch #arch-svg .flowchart-link { stroke: var(--connector); stroke-width: 2px; }
+.arch #arch-svg .marker { fill: var(--connector); stroke: var(--connector); }
+.arch #arch-svg .cluster rect { fill: none; stroke: var(--outline); stroke-width: 1.4px; rx: 12px; }
+/* Keep the connections visible even when the preview scales down to phone width. */
+.arch-open #arch-svg .flowchart-link { vector-effect: non-scaling-stroke; stroke-width: clamp(1px, 0.13vw, 1.5px); }
+.arch-open #arch-svg .cluster rect { vector-effect: non-scaling-stroke; stroke-width: 0.8px; }
+.arch #arch-svg .cluster-label span, .arch #arch-svg .edgeLabel p { color: var(--muted); }
+.arch #arch-svg .edgeLabel, .arch #arch-svg .edgeLabel p { background: var(--bg); }
+.arch #arch-svg .node { --ink: var(--strong); }
+.arch #arch-svg .src { --ink: var(--link); }
+.arch #arch-svg .auto { --ink: #e4b365; }
+.arch #arch-svg :is(.ai,.note) { --ink: #b8a9ff; }
+.arch #arch-svg .out { --ink: #76d6af; }
+[data-theme="light"] .arch #arch-svg .auto { --ink: #915400; }
+[data-theme="light"] .arch #arch-svg :is(.ai,.note) { --ink: #5640af; }
+[data-theme="light"] .arch #arch-svg .out { --ink: #086b4a; }
+.arch #arch-svg .node .label-container { fill: color-mix(in srgb, var(--ink) 7%, var(--bg)); stroke: var(--ink); }
+.arch #arch-svg .note .label-container { stroke-dasharray: 4 3; }
+.arch #arch-svg .node .nodeLabel { color: var(--text); }
+.arch #arch-svg .node b { color: var(--ink); }
+.arch #arch-svg .node small { color: var(--muted); }
+.arch-scroll.fitted { cursor: zoom-in; }

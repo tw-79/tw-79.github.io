@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thomas Wang · Full-stack software engineer</title>
+<meta name="description" content="Projects by Thomas Wang, full-stack software engineer: an enterprise AI assistant, a self-hosted market data platform, a sermon search engine and a browser AI sidebar, each with context and a case study.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
+<link rel="stylesheet" href="style.css?v=9d4ce181">
+<script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+</head>
+<body id="top">
+
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="name" href="./">Thomas Wang</a>
+    <ul class="links">
+      <li><a class="on" href="#projects">Projects</a></li>
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+      <li class="sep"><button class="theme-btn" type="button" aria-label="Switch between light and dark theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button></li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="intro">
+    <h1>Hey, I am Thomas</h1>
+    <p class="tagline">Full-stack software engineer. AI and market-data systems.</p>
+    <p>I am a data science student at UC Davis, class of 2027. I build retrieval and data systems end to end and run them in production. In summer 2026 I interned on the AI platform team at Albertsons.</p>
+    <ul class="chips">
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+    </ul>
+    <!-- Photo spot. To add the photo: save it as assets/photo.jpg (square, about 800x800),
+         then replace the <span> below with:
+         <img src="assets/photo.jpg" alt="Thomas Wang" width="800" height="800"> -->
+    <div class="portrait"><span aria-hidden="true">TW</span></div>
+  </div>
+
+  <section id="projects">
+    <h2 class="sec-title">Projects <small>5</small></h2>
+    <div class="cards">
+
+    <article class="pcard dashboard reveal">
+      <div>
+        <h3><a href="projects/trading-platform.html">Market Intelligence Platform</a></h3>
+        <p class="desc">I run six market scanners in a Python subprocess on my Mac mini. FastAPI keeps the dashboard responsive while they work. I use it every trading day.</p>
+        <p class="desc">In development, fetching six time windows in parallel cut a SPY block scan from 2–3 minutes to 30–60 seconds. If any window fails, the engine rejects the partial result.</p>
+        <p class="meta">112 API routes · 88 tickers · ~41,000 ticker-days<br>Python · FastAPI · SQLite · JavaScript · Claude API</p>
+      </div>
+      <a class="dashboard-preview" href="projects/trading-platform.html" aria-label="Explore the dashboard in the case study">
+        <img src="assets/trading-home.webp" width="3456" height="1946" alt="Dashboard overview with a daily plan, market sentiment, account summary and news">
+        <span>Overview · Simulated data</span>
+      </a>
+    </article>
+
+    <article class="pcard reveal">
+      <h3><a href="projects/alchemist.html">Alchemist</a></h3>
+      <p class="desc">Built hybrid retrieval and shortcut answers on a team of 3; latency for common questions fell from about 2 minutes to about 35 seconds. The assistant answers architecture questions from a company wiki on local models, so no data leaves the network.</p>
+      <p class="meta">Python · React · pgvector<br>Albertsons internship · team of 3</p>
+      <p class="plinks"><a href="projects/alchemist.html">Case study</a><span>employer-owned</span></p>
+    </article>
+
+    <article class="pcard reveal">
+      <h3><a href="https://github.com/tw-79/sermon-search">Sermon Search</a></h3>
+      <p class="desc">Built hybrid search and a citation verifier over 630 hours of Chinese-language sermons. Answers link to the exact second, and any citation not found in the transcript is rejected.</p>
+      <p class="meta">Python · SQLite FTS5 · Whisper<br>484 videos · 3 languages</p>
+      <p class="plinks"><a href="https://github.com/tw-79/sermon-search">GitHub</a><a href="projects/sermon-search.html">Case study</a></p>
+    </article>
+
+    <article class="pcard reveal">
+      <h3><a href="https://github.com/tw-79/clauside">Clauside</a></h3>
+      <p class="desc">Built and shipped a browser sidebar for Firefox and Chrome that answers questions about the current page with Claude or ChatGPT, with no server in between. Solved local-PDF access with a signed Swift helper.</p>
+      <p class="meta">JavaScript · Manifest V3 · Swift<br>18 versions shipped</p>
+      <p class="plinks"><a href="https://github.com/tw-79/clauside">GitHub</a><a href="projects/clauside.html">Case study</a></p>
+    </article>
+
+    <article class="pcard reveal">
+      <h3><a href="https://tw-79.github.io/QQQ-regression">QQQ Return Regression</a></h3>
+      <p class="desc">Modeled 5 years of QQQ daily returns with OLS regression and found a statistically significant mean-reversion effect (p &lt; 0.001), validated with ANOVA, a partial F-test and residual diagnostics.</p>
+      <p class="meta">Python · statsmodels</p>
+      <p class="plinks"><a href="https://tw-79.github.io/QQQ-regression">Case study</a></p>
+    </article>
+
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-cols">
+      <div><h4>Projects</h4><ul>
+        <li><a href="projects/alchemist.html">Alchemist</a><span>write-up</span></li>
+        <li><a href="projects/trading-platform.html">Market Intelligence Platform</a></li>
+        <li><a href="https://github.com/tw-79/sermon-search">Sermon Search</a><span>GitHub</span></li>
+        <li><a href="https://github.com/tw-79/clauside">Clauside</a><span>GitHub</span></li>
+      </ul></div>
+      <div><h4>Contact</h4><ul>
+        <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
+        <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+        <li><a href="https://github.com/tw-79">GitHub</a></li>
+      </ul></div>
+    </div>
+    <p class="copy">© 2026 Thomas Wang.</p>
+  </div>
+</footer>
+
+<a class="to-top" href="#top" aria-label="Back to top">↑</a>
+<script src="site.js"></script>
+
+</body>
+</html>
