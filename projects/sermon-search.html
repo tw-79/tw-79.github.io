@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sermon search and Q&amp;A · Thomas Wang</title>
-<meta name="description" content="Case study: a search and question-answering system over 630 hours of Chinese-language sermons, with citations checked against the transcript.">
+<title>Sermon Search · Thomas Wang</title>
+<meta name="description" content="How Thomas Wang built multilingual RAG for Chinese sermons with SQLite FTS5, local E5 embeddings, Reciprocal Rank Fusion and Claude tool calls.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
 <link rel="stylesheet" href="../style.css?v=9d4ce181">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="trading.css?v=20261223-2">
+<link rel="stylesheet" href="sermon.css?v=20261228">
 </head>
 <body id="top">
 
@@ -29,88 +31,126 @@
   </div>
 </header>
 
-<main class="wrap case">
-
+<main class="wrap case trading sermon">
   <div class="case-head">
     <a class="crumb" href="../#projects">← all projects</a>
-    <h1>Sermon search and Q&amp;A</h1>
-    <p class="lede">A church had 14 years of sermon videos and no way to find anything in them. This system lets members ask a question and get an answer that links to the exact second it was said.</p>
-    <ul class="stack"><li>Python</li><li>Flask</li><li>SQLite FTS5</li><li>multilingual-e5 embeddings</li><li>faster-whisper</li><li>Claude API</li><li>Tailscale</li></ul>
+    <h1>Sermon Search</h1>
+    <p class="lede">I built a multilingual search engine for pastors and small-group leaders. It uses retrieval-augmented generation (RAG) to answer questions from 33,192 Chinese transcript passages and link readers to the moment a speaker discussed the topic.</p>
+    <p class="plinks"><a href="https://github.com/tw-79/sermon-search">Code examples on GitHub</a></p>
+  </div>
+  <fieldset class="screens">
+    <legend>Explore Sermon Search</legend>
+    <div class="screen-picker">
+      <input type="radio" name="screen" id="home" checked><label for="home">Overview</label>
+      <input type="radio" name="screen" id="scan"><label for="scan">Library</label>
+      <span>Anonymized interface · Fictional examples</span>
+    </div>
+    <figure class="home"><img src="../assets/sermon-answer.png" width="2560" height="1700" alt="An English question about prayer and patience with two cited recordings and timestamps." fetchpriority="high"><figcaption>In this sample answer, the timestamps take the reader to 12:34 in the first recording and 08:18 in the second.</figcaption></figure>
+    <figure class="scan"><img src="../assets/sermon-library.png" width="2560" height="1700" alt="English library filters above six fictional sermon titles and summaries." loading="lazy"><figcaption>Readers can filter by theme, type or year. Three of the six sample sermons appear under “Prayer &amp; worship.”</figcaption></figure>
+  </fieldset>
+  <div class="details">
+    <h2>System architecture</h2>
+    <p>A speaker might spend five minutes on forgiveness without mentioning it in the title. I needed to find those five minutes and give the reader a way to check what the speaker said. Claude calls my search tools to retrieve timestamped passages, then uses them to write an answer.</p>
+  </div>
+
+  <figure class="arch" id="architecture">
+    <button class="arch-open" type="button" aria-haspopup="dialog" hidden>
+      <span>Enlarge diagram <span aria-hidden="true">↗</span></span>
+    </button>
+    <p class="arch-fallback">The diagram hasn’t loaded. The steps below describe how the platform works.</p>
+    <dialog class="arch-view" aria-label="System architecture">
+      <form method="dialog">
+        <strong>System architecture</strong>
+        <select aria-label="Jump to a component"><option value="">Jump to</option></select>
+        <button type="button" class="zoom-out" aria-label="Zoom out">−</button>
+        <output aria-label="Zoom level"></output>
+        <button type="button" class="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" class="fit">Fit</button>
+        <button type="submit" autofocus>Close</button>
+      </form>
+      <div class="arch-scroll" tabindex="0" role="region" aria-label="Architecture diagram. Scroll or drag to pan."></div>
+    </dialog>
+    <figcaption>Follow the three arrows from Sermon search. Two look for words in summaries and transcripts. The dashed arrow adds a search by meaning when the index contains vectors.</figcaption>
+  </figure>
+
+  <div class="details">
+    <p>I run the search on a Mac mini. I use Flask, a Python web framework, to show readers which tool is running while they wait. Claude Opus 5.5 runs through Anthropic’s API. It can try different search terms, look up a Bible chapter directly or ask for the transcript around a promising match.</p>
+    <ol class="flow">
+      <li><b>Prepare the recording</b><span>I group whole transcript segments, aiming for 300 Chinese characters or 60 seconds per passage. I keep the start and end times.</span></li>
+      <li><b>Check the summary</b><span>I use a JSON schema to specify the fields a large language model (LLM) must fill in for each summary card, including an outline, Bible references and people. Python checks the supporting quotes before I index the card.</span></li>
+      <li><b>Rank the matches</b><span>I use hybrid retrieval to combine keyword matches with passages found by meaning. I group the results by video. Each result can show up to three distinct moments from the recording.</span></li>
+      <li><b>Link the answer to the recording</b><span>The app compares the answer with the sources the tools found. A reader can select a timestamp to hear the original passage.</span></li>
+    </ol>
+    <ul class="stack"><li>Python</li><li>Flask</li><li>SQLite FTS5</li><li>OpenCC</li><li>multilingual-e5-large</li><li>NumPy</li><li>Claude API</li><li>faster-whisper</li></ul>
+    <p>I checked the running service on 2026-12-28. The archive has grown since the snapshot in the GitHub README.</p>
     <ul class="facts">
-      <li><b>484</b>videos indexed</li>
-      <li><b>630 hours</b>of audio transcribed</li>
-      <li><b>32,797</b>searchable passages</li>
-      <li><b>6,826</b>Bible references extracted</li>
-      <li><b>12</b>tools for the AI agent</li>
-      <li><b>3</b>interface languages</li>
+      <li><b>491</b> sermons and lessons</li>
+      <li><b>491</b> summary cards</li>
+      <li><b>33,192</b> transcript passages</li>
+      <li><b>33,192</b> passage vectors</li>
+      <li><b>11</b> handouts</li>
+      <li><b>12</b> tools available to Claude</li>
     </ul>
-    <p class="note">The source is private: it contains the church's transcripts and its members' names. The excerpts below are copied from it and trimmed, with comments translated from Chinese. The church is not named here.</p>
   </div>
 
   <section>
-    <h2>The problem</h2>
-    <p>The sermons were on YouTube with titles and dates, and nothing else. Finding the sermon where a speaker covered a particular theme or Bible character meant remembering the year or watching hours of video.</p>
-    <p>An AI summary alone would not do either. In this setting a made-up Bible reference or a quote the pastor never said is worse than no answer, so every claim had to be traceable to the recording.</p>
+    <h2>Finding two-character words in Chinese</h2>
+    <p>The Chinese word for “grace” has two characters. An index built from groups of three characters can’t look it up on its own. I built two keyword indexes with SQLite FTS5, SQLite’s full-text search engine. One covers the summary cards. The other covers what people actually said.</p>
+    <p>I use OpenCC to convert both the query and the text I index to Simplified Chinese. The original transcript stays intact. I split the text into overlapping pairs of characters. To see how that works in English, take “pray.” Its pairs are “pr,” “ra” and “ay.” In Chinese, a single pair can be the whole word a reader wants.</p>
+    <p>Matching any pair also brought back passages that shared only common fragments with the question. I use BM25 to rank keyword matches by how often terms occur and how rare they are across the collection. A second check drops results that cover too little of the query, giving rare pairs more weight.</p>
   </section>
 
-  <section>
-    <h2>Architecture and trade-offs</h2>
-    <ol class="flow">
-      <li><b>Transcribe</b><span>faster-whisper large-v3 on a GPU PC, about 14 times faster than real time</span></li>
-      <li><b>Extract a structured card per sermon</b><span>An LLM writes topic, outline, Bible references and people as JSON, each with a quote and a timestamp</span></li>
-      <li><b>Verify mechanically</b><span>Code checks every reference and quote against the transcript; failures are dropped</span></li>
-      <li><b>Index</b><span>Passages of about 300 characters or 60 seconds, in a keyword index and as 1,024-number embeddings</span></li>
-      <li><b>Search and answer</b><span>Three result lists fused into one; a Claude agent with 12 tools writes the answer with citations</span></li>
-      <li><b>Serve</b><span>Flask site with streaming answers on a Mac mini, reachable only over a private network</span></li>
-    </ol>
-    <div class="scroll">
-    <table>
-      <tr><th>Decision</th><th>Why</th><th>What it costs</th></tr>
-      <tr><td>Keyword index on character pairs</td><td>Chinese has no spaces, and SQLite's three-character tokenizer could not find two-character words, which are most of the vocabulary.</td><td>A larger index, and a filter is needed to drop matches made of filler characters.</td></tr>
-      <tr><td>Vectors in SQLite, searched with NumPy</td><td>At 33,000 passages a full scan takes about 10 ms. A vector database would add a service to run for no gain.</td><td>Would not scale to millions of passages.</td></tr>
-      <tr><td>Keyword and meaning search together</td><td>Names and Bible books need exact matches; themes need meaning. Neither alone was good enough.</td><td>Two indexes to build and keep in step.</td></tr>
-      <tr><td>GPU machine builds, small server serves</td><td>Transcription needs a GPU for a few hours; serving does not. The finished database ships as one file.</td><td>A release step between the two machines.</td></tr>
-    </table>
+  <section class="stock-view"><div>
+    <h2>Searching across languages with local embeddings</h2>
+    <p>The English word “grace” shares no letters with its Chinese translation. I run multilingual-e5-large locally to turn each passage into an embedding, a list of 1,024 numbers representing its meaning. I can compare an English question with a Chinese passage even when they share no words.</p>
+    <p>I give the model a <code>passage:</code> prefix when I build the index and a <code>query:</code> prefix when someone searches. I store the vectors in SQLite and load them into memory. NumPy compares the question with all the passages in one calculation. That saves me a separate database service, though the work grows with every passage I add.</p>
     </div>
+    <figure class="phone"><img src="../assets/sermon-mobile.png" width="780" height="2200" alt="The English answer on a phone with timestamps grouped by recording." loading="lazy"><figcaption>On a phone, readers can tap a timestamp below each source to hear the surrounding discussion.</figcaption></figure>
   </section>
 
   <section>
-    <h2>Combining three kinds of search</h2>
-    <p>The three searches return scores that cannot be compared: keyword scores are negative numbers and similarity scores run from 0 to 1. Reciprocal Rank Fusion sidesteps that by using only the position of each result in its list.</p>
-    <p class="file">s6_search.py (excerpt)</p>
-<pre><code>def search(q, limit=10, speaker=None, vector=True, device="auto", kind=None):
-    """Hybrid retrieval: card keywords + transcript keywords + transcript meaning,
-    fused with RRF and grouped per sermon.
-
-    RRF (Reciprocal Rank Fusion): each list gives its n-th result 1/(60+n) points.
-    The three lists never need a common score scale (bm25 is negative, cosine
-    similarity is 0 to 1), so no list wins just because its numbers are bigger.
-    Falls back to the two keyword lists when no vectors are loaded."""
-    K = 60
-    fused = {}
-    ...
-    for rank, r in enumerate(search_cards(q, 30, speaker, kind)):
-        e = bucket(r, r.get("topic"))
-        e["score"] += 1.0 / (K + rank + 1)
-        e["why"].add("card")
-    for rank, r in enumerate(search_chunks(q, 60, speaker, kind)):
+    <h2>Combining three rankings with Reciprocal Rank Fusion</h2>
+    <p>A keyword score and a measure of similarity between vectors use different scales. I use Reciprocal Rank Fusion (RRF) to combine the lists by position. A hit at rank 1 adds 1/61 to its video’s score. A hit at rank 2 adds 1/62. I add up the contributions for each video, including separate matching passages in the same recording.</p>
+    <figure class="rank-example">
+      <figcaption>Example ranks · Fictional videos</figcaption>
+      <label><input type="checkbox" checked> Include semantic search</label>
+      <table aria-label="Ranks in each list and combined score">
+        <thead><tr><th>Video</th><th>Card</th><th>Text</th><th>Meaning</th><th>Score</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A</th><td>1</td><td>1</td><td>—</td><td>0.03279</td></tr>
+          <tr><th scope="row">B</th><td>2</td><td>2</td><td class="semantic">1</td><td class="score">0.04865</td></tr>
+        </tbody>
+      </table>
+      <output aria-live="polite">B ranks first thanks to its match by meaning.</output>
+    </figure>
+    <p>I take up to 30 card hits and 60 transcript hits. When vectors are available I add up to 60 semantic hits. If the vector index is empty, both keyword searches still work.</p>
+    <details><summary>View Python excerpt · s6_search.py</summary>
+<pre><code>K = 60
+fused = {}
+...
+for rank, r in enumerate(search_cards(q, 30, speaker, kind)):
+    e = bucket(r, r.get("topic"))
+    e["score"] += 1.0 / (K + rank + 1)
+    e["why"].add("card")
+for rank, r in enumerate(search_chunks(q, 60, speaker, kind)):
+    e = bucket(r)
+    e["score"] += 1.0 / (K + rank + 1)
+    add_hit(e, r, "keyword")
+if vector and has_vectors():
+    for rank, r in enumerate(search_vector(q, 60, speaker, device, kind)):
         e = bucket(r)
         e["score"] += 1.0 / (K + rank + 1)
-        add_hit(e, r, "keyword")
-    if vector and has_vectors():
-        for rank, r in enumerate(search_vector(q, 60, speaker, device, kind)):
-            e = bucket(r)
-            e["score"] += 1.0 / (K + rank + 1)
-            add_hit(e, r, "meaning")
+        add_hit(e, r, "meaning")
 
-    out = sorted(fused.values(), key=lambda x: -x["score"])[:limit]</code></pre>
+out = sorted(fused.values(), key=lambda x: -x["score"])[:limit]</code></pre>
+    </details>
   </section>
 
   <section>
-    <h2>Hardest challenge: stopping made-up citations</h2>
-    <p>The model that writes each sermon's card sometimes cited a verse that was never read, or attached a real quote to the wrong minute. Asking the model to be careful does not fix that. So every card passes a check written in ordinary code, whichever model produced it.</p>
-    <p>Each reference must name a real book and a chapter that exists, and must carry a quote. The quote has to appear in the transcript within 90 seconds of the claimed time. The transcript itself has about 5% wrong characters, so the match is fuzzy, and when the quote is found the timestamp is corrected to where it really is.</p>
-    <p class="file">card_check.py (excerpt)</p>
+    <h2>Checking a quote against the transcript</h2>
+    <p>A summary card can name the right Bible chapter and still point to the wrong minute. I check the book and chapter, then look for the quoted words in transcript segments that start within 90 seconds on either side of the proposed time.</p>
+    <p>I strip punctuation and convert both texts to Simplified Chinese before I compare them. Speech recognition can get a character wrong, so if the exact match fails I count matching stretches of text. I reject quotes shorter than four characters or with less than 75% of the cleaned text in common. I use the transcript to adjust the timestamp and keep rejected references out of the card’s searchable entries.</p>
+    <details><summary>View Python excerpt · card_check.py</summary>
 <pre><code>WINDOW = 90          # evidence must appear within 90 s of the claimed time
 
 
@@ -136,44 +176,47 @@ def evidence_found(evidence, t, segments):
         if head in acc[max(0, acc_before - 6):]:
             return True, s["start"], score
     return True, near[0]["start"] if near else t, score</code></pre>
+    </details>
+    <p>The check runs when I build a card. A generated answer can still misinterpret a passage. I keep the recording one click away so the reader can listen in context.</p>
   </section>
 
   <section>
-    <h2>Letting the model run SQL safely</h2>
-    <p>One of the agent's tools runs SQL, for questions like "which books does this speaker quote most". The database is opened read-only, only a single SELECT is accepted, and results are capped at 200 rows.</p>
-    <p>The time limit caused a real bug. SQLite's timeout hook belongs to the connection, and the first version shared one connection. Two people asking at once overwrote each other's deadline, and one query timing out also cancelled unrelated page loads with a server error. I reproduced it, then gave every call its own connection.</p>
-    <p class="file">s8_chat.py (excerpt)</p>
-<pre><code>    s = (sql or "").strip().rstrip(";").strip()
-    if not re.match(r"^(select|with)\b", s, re.I):
-        return "Only read-only queries starting with SELECT or WITH are allowed."
-    # Strip string literals first, or a search like LIKE '%pragma%' reads as a command
-    if _SQL_BANNED.search(_SQL_STRLIT.sub("''", s)):
-        return "The query contains a keyword that is not allowed."
+    <h2>Giving Claude the right search tool</h2>
+    <p>“Where does the speaker discuss forgiveness?” calls for a search by topic. “Which sermons cite Psalm 23?” can go straight to the table of Bible references. For a question about a particular line, Claude can fetch the surrounding transcript. Handouts have their own keyword and semantic indexes, so a document match leads to a section of text.</p>
+    <p>I ran into a problem with the source list. A lookup for one speaker’s use of a Bible book could return every speaker who cited it. The app used to show them all. I now check for the video ID, date or title in the answer before showing a sermon as a source.</p>
+    <p>I limit Claude to 12 rounds of tool use. If it reaches that limit, I send one final request with further tool calls disabled and ask it to explain what the available material supports and what’s missing.</p>
+  </section>
 
-    c = _sql_conn()                       # one read-only connection per call
-    deadline = time.monotonic() + SQL_TIMEOUT_SEC
-    c.set_progress_handler(lambda: 1 if time.monotonic() &gt; deadline else 0, 10000)
-    try:
-        cur = c.execute(s)
-        cols = [d[0] for d in cur.description] if cur.description else []
-        rows = cur.fetchmany(SQL_ROW_LIMIT + 1)
+  <section>
+    <h2>Isolating database timeouts</h2>
+    <p>For questions like “Which books does this speaker quote most often?” I let Claude write a read-only SQL query to count the references. I initially shared a database connection. When two questions arrived at once, one could overwrite the other’s deadline. I reproduced a timeout that interrupted unrelated page loads.</p>
+    <p>SQLite attaches the timer to the connection. I now open a separate read-only connection for each query, set a five-second deadline and return at most 200 rows. I close the connection even if the query fails. Conversations live in a separate database.</p>
+    <details><summary>View Python excerpt · s8_chat.py</summary>
+<pre><code>c = _sql_conn()                       # one read-only connection per call
+deadline = time.monotonic() + SQL_TIMEOUT_SEC
+c.set_progress_handler(lambda: 1 if time.monotonic() &gt; deadline else 0, 10000)
+try:
+    cur = c.execute(s)
+    cols = [d[0] for d in cur.description] if cur.description else []
+    rows = cur.fetchmany(SQL_ROW_LIMIT + 1)
     ...
-    finally:
-        c.set_progress_handler(None, 0)
-        c.close()      # always close, or worker threads slowly leak file handles</code></pre>
+finally:
+    c.set_progress_handler(None, 0)
+    c.close()      # always close, or worker threads slowly leak file handles</code></pre>
+    </details>
   </section>
 
   <section>
-    <h2>Result</h2>
-    <ul>
-      <li>All 484 videos (326 Sunday sermons and 158 course lessons, 2012 to 2026) are transcribed, carded and searchable.</li>
-      <li>In use by a small group of testers, including pastors, in Traditional Chinese, Simplified Chinese and English.</li>
-      <li>Transcripts made on two different machines agreed on 99.5% of characters for the same clip.</li>
-      <li>Model choice for card extraction was tested across 15 model and effort settings on 7 sermons; the one chosen matched all 15 verses on the human-checked sermon at about $0.37 per card.</li>
-      <li>Not yet measured: there is no labelled question set, so search quality has no recall number. That is the next thing to build.</li>
-    </ul>
+    <h2>Adding new sermons on Sundays</h2>
+    <p>I used faster-whisper to transcribe the original archive locally on a PC with a graphics card. By 2026-12-15, the library covered 630 hours of audio. For new Sunday recordings, the Mac mini sends the audio to OpenAI for transcription and uses Claude Fable 5.2 to extract the summary card. If that request fails, the job tries Fable 5.1. The weekly job runs even when the PC is off.</p>
+    <p>The title parser skipped a sermon because its title lacked the usual separator. I made the separator optional and added a test for that case. The job checks for an existing entry before downloading anything. It stops before updating the library if the transcript ends before the midpoint of the video or no Bible reference passes verification.</p>
   </section>
 
+  <section>
+    <h2>What I tested and what I still need to measure</h2>
+    <p>I compared 15 combinations of models and reasoning settings across seven sermons. On the one sermon checked by hand, the setting I chose matched all 15 reference verses. I haven’t measured retrieval recall yet. To do that, I need a set of questions with known relevant passages so I can count how many the search returns.</p>
+    <p>On 2026-12-28, 20 offline tests passed across the Sunday update, library counts and Claude request handling. They use stand-ins for external services. One test makes card extraction fail and then recover. Another checks that the last request disables tool calls and keeps the conversation history intact.</p>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -182,7 +225,7 @@ def evidence_found(evidence, t, segments):
       <div><h4>Projects</h4><ul>
         <li><a href="../projects/alchemist.html">Alchemist</a><span>write-up</span></li>
         <li><a href="../projects/trading-platform.html">Market Intelligence Platform</a></li>
-        <li><a href="https://github.com/tw-79/sermon-search">Sermon Search</a><span>GitHub</span></li>
+        <li><a href="sermon-search.html">Sermon Search</a></li>
         <li><a href="https://github.com/tw-79/clauside">Clauside</a><span>GitHub</span></li>
       </ul></div>
       <div><h4>Contact</h4><ul>
@@ -198,5 +241,204 @@ def evidence_found(evidence, t, segments):
 <a class="to-top" href="#top" aria-label="Back to top">↑</a>
 <script src="../site.js"></script>
 
+<script type="text/plain" id="arch-src">
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, sans-serif","fontSize":"15px","lineColor":"#858585"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":50,"wrappingWidth":330},"themeCSS":".nodeLabel {line-height:1.4} .nodeLabel small {font-size:13px} .cluster-label .nodeLabel {font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase} .edgeLabel p {font-size:13px}"}}%%
+flowchart LR
+  subgraph SRC["Inputs"]
+    ASK("<b>Question</b><br/><small>Flask web app</small>")
+    ASR("<b>Timed transcript</b><br/>sermons and lessons<br/><small>Archive audio · Whisper</small>")
+  end
+
+  subgraph BUILD["Indexing"]
+    CARDS("<b>Summary cards</b><br/>check quotes and times<br/><small>LLM extraction · Python checks</small>")
+    TEXT("<b>Passages</b><br/>preserve timestamps<br/><small>~300 characters or 60 s</small>")
+    DATA[("<b>Search index</b><br/>keywords and vectors<br/><small>SQLite · read-only for queries</small>")]
+  end
+
+  subgraph TOOLS["Claude tools"]
+    AGENT("<b>Claude agent</b><br/>selects tools and terms<br/><small>Claude API · 12 tools</small>")
+    SEARCH("<b>Sermon search</b><br/><small>Python · search_sermons</small>")
+    LOOKUP("<b>Direct lookup</b><br/>verse, person or time<br/><small>Structured records</small>")
+    SQL("<b>Read-only SQL</b><br/>counts and comparisons<br/><small>5 seconds · 200 rows</small>")
+  end
+
+  subgraph RET["Hybrid retrieval"]
+    CARD("<b>Card keywords</b><br/>topics and summaries<br/><small>SQLite FTS5 · BM25</small>")
+    WORD("<b>Transcript keywords</b><br/>spoken phrases<br/><small>FTS5 · character pairs</small>")
+    VEC("<b>Semantic search</b><br/>cross-language matches<br/><small>multilingual-e5-large</small>")
+    RRF("<b>Reciprocal Rank Fusion</b><br/>combine ranks by video<br/><small>RRF · k = 60</small>")
+  end
+
+  subgraph OUT["Answer"]
+    REPLY("<b>Claude response</b><br/>answer with citations<br/><small>Flask · server-sent events</small>")
+    PLAY("<b>Video player</b><br/>jump to the cited time")
+  end
+
+  ASR --> CARDS
+  ASR --> TEXT
+  CARDS --> DATA
+  TEXT --> DATA
+  ASK --> AGENT
+  AGENT --> SEARCH
+  AGENT --> LOOKUP
+  AGENT --> SQL
+  DATA --> SEARCH
+  DATA --> LOOKUP
+  DATA --> SQL
+  SEARCH --> CARD
+  SEARCH --> WORD
+  SEARCH -.->|"if vectors exist"| VEC
+  CARD --> RRF
+  WORD --> RRF
+  VEC --> RRF
+  RRF -->|"passages"| REPLY
+  LOOKUP -->|"records"| REPLY
+  SQL -->|"rows"| REPLY
+  REPLY -->|"timestamp"| PLAY
+
+  class ASK,ASR src
+  class CARDS,TEXT auto
+  class DATA,SEARCH,SQL,LOOKUP,CARD,WORD,RRF hub
+  class AGENT,VEC,REPLY ai
+  class PLAY out
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  if (!window.mermaid) return;
+  const figure = document.getElementById("architecture");
+  const open = figure.querySelector(".arch-open");
+  const viewer = figure.querySelector("dialog");
+  const viewport = viewer.querySelector(".arch-scroll");
+  const level = viewer.querySelector("output");
+  const minus = viewer.querySelector(".zoom-out");
+  const plus = viewer.querySelector(".zoom-in");
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", flowchart: { htmlLabels: true, useMaxWidth: false } });
+  try {
+    await document.fonts.ready;
+    const result = await mermaid.render("arch-svg", document.getElementById("arch-src").textContent.trim());
+    open.insertAdjacentHTML("beforeend", result.svg);
+  } catch (error) {
+    console.error("Architecture diagram failed to render", error);
+    return;
+  }
+  const svg = open.querySelector("svg");
+  const box = svg.viewBox.baseVal;
+  svg.removeAttribute("height");
+  svg.removeAttribute("width");
+  svg.style.maxWidth = "none";
+  svg.setAttribute("aria-hidden", "true");
+  viewport.setAttribute("aria-description", "Python indexes timed passages and checked summary cards. Claude can call direct lookups, read-only SQL or hybrid search. Reciprocal Rank Fusion combines two keyword lists and semantic results by video. The answer links to the recording.");
+  figure.querySelector(".arch-fallback").hidden = true;
+  open.hidden = false;
+
+  const jump = viewer.querySelector("select");
+  const nodes = Array.from(svg.querySelectorAll(".node"));
+  nodes.forEach((node, index) => {
+    jump.add(new Option(node.querySelector("b").textContent, index));
+  });
+
+  let scale, fit;
+  function zoom(next, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
+    // Keep the point under the cursor (or the centre of the view) in place.
+    const frame = viewport.getBoundingClientRect();
+    const before = svg.getBoundingClientRect();
+    const u = (frame.left + x - before.left) / before.width;
+    const v = (frame.top + y - before.top) / before.height;
+    scale = Math.max(fit, Math.min(3, next));
+    svg.style.width = box.width * scale + "px";
+    viewport.scrollTo(u * svg.clientWidth - x, v * svg.clientHeight - y);
+    level.value = Math.round(scale * 100) + "%";
+    viewport.classList.toggle("fitted", scale === fit);
+    minus.disabled = scale <= fit + 0.001;
+    plus.disabled = scale >= 2.999;
+  }
+
+  function fitView() {
+    fit = Math.min(viewport.clientWidth / box.width, viewport.clientHeight / box.height, 1);
+    zoom(fit);
+  }
+  function showNode(node) {
+    zoom(1);
+    node.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  }
+  jump.addEventListener("change", () => {
+    if (jump.value !== "") showNode(nodes[jump.value]);
+    jump.selectedIndex = 0;
+  });
+  function nearestNode(event) {
+    // Snap to the nearest component, even if the tap lands between boxes.
+    let target = svg.querySelector(".src");
+    if (event.detail && event.clientY >= svg.getBoundingClientRect().top) {
+      let nearest = Infinity;
+      for (const node of nodes) {
+        const rect = node.getBoundingClientRect();
+        const distance = Math.hypot(event.clientX - rect.left - rect.width / 2,
+                                    event.clientY - rect.top - rect.height / 2);
+        if (distance < nearest) {
+          nearest = distance;
+          target = node;
+        }
+      }
+    }
+    return target;
+  }
+  viewport.addEventListener("click", event => {
+    if (scale === fit) showNode(nearestNode(event));
+  });
+  open.addEventListener("click", event => {
+    const target = nearestNode(event);
+    open.style.height = open.offsetHeight + "px";
+    viewport.append(svg);
+    viewer.showModal();
+    fitView();
+    showNode(target);
+  });
+  viewer.addEventListener("close", () => {
+    svg.style.width = "";
+    open.append(svg);
+    open.style.height = "";
+  });
+  window.addEventListener("resize", () => { if (viewer.open) fitView(); });
+  viewer.querySelector(".fit").addEventListener("click", fitView);
+  minus.addEventListener("click", () => zoom(scale / 1.3));
+  plus.addEventListener("click", () => zoom(scale * 1.3));
+  viewer.addEventListener("keydown", event => {
+    if (event.target === jump || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "+" || event.key === "=") plus.click();
+    if (event.key === "-") minus.click();
+    if (event.key === "0") fitView();
+  });
+  viewport.addEventListener("wheel", event => {
+    event.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+    zoom(scale * Math.exp(-event.deltaY * 0.002), event.clientX - rect.left, event.clientY - rect.top);
+  }, { passive: false });
+  // Touchscreens use native two-dimensional scrolling.
+  viewport.addEventListener("pointerdown", event => {
+    if (scale !== fit && event.pointerType === "mouse" && event.button === 0) viewport.setPointerCapture(event.pointerId);
+  });
+  viewport.addEventListener("pointermove", event => {
+    if (event.pointerType === "mouse" && viewport.hasPointerCapture(event.pointerId))
+      viewport.scrollBy(-event.movementX, -event.movementY);
+  });
+});
+</script>
+
+<script>
+const demo = document.querySelector(".rank-example");
+const semantic = demo.querySelector("input");
+function scoreExample() {
+  const ranks = semantic.checked ? [2, 2, 1] : [2, 2];
+  const total = ranks.reduce((score, rank) => score + 1 / (60 + rank), 0);
+  demo.querySelector(".semantic").textContent = semantic.checked ? "1" : "Off";
+  demo.querySelector(".score").textContent = total.toFixed(5);
+  demo.querySelector("output").textContent = total > 2 / 61
+    ? "B ranks first. Its extra match by meaning outweighs A’s lead in both keyword lists."
+    : "A ranks first. It leads both keyword lists, and B no longer gets credit for a match by meaning.";
+}
+semantic.addEventListener("change", scoreExample);
+scoreExample();
+</script>
 </body>
 </html>

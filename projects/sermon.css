@@ -1,0 +1,19 @@
+.sermon .rank-example {
+  border-block: 1px solid var(--line);
+  padding-block: 1rem;
+  font-size: 1rem;
+}
+.rank-example figcaption { margin: 0; }
+.rank-example label { display: inline-flex; gap: .6rem; align-items: center; min-height: 44px; cursor: pointer; }
+.rank-example input { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; margin: 0; }
+.rank-example table { margin: .3rem 0 1rem; }
+.rank-example th, .rank-example td { padding: .5rem 0; text-align: center; letter-spacing: normal; font-variant-numeric: tabular-nums; }
+.rank-example th { text-transform: none; font: 600 .95rem var(--sans); }
+.rank-example :is(th,td):first-child { text-align: left; }
+.rank-example :is(th,td):last-child { text-align: right; }
+.rank-example output { display: block; }
+.rank-example:has(:checked) tbody tr:last-child,
+.rank-example:not(:has(:checked)) tbody tr:first-child { color: var(--accent); font-weight: 600; }
+@media (max-width: 23rem) {
+  .rank-example th, .rank-example td { font-size: .83rem; }
+}
