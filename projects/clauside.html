@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clauside · Thomas Wang</title>
-<meta name="description" content="Case study: Clauside, a browser sidebar extension that lets you ask Claude or ChatGPT about the page you are reading, with no server in between.">
+<meta name="description" content="How I built Clauside, a sidebar that reads pages and PDFs in Firefox and Chrome and streams answers from Claude and GPT.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
 <link rel="stylesheet" href="../style.css?v=9d4ce181">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="trading.css?v=20261223-2">
+<link rel="stylesheet" href="clauside.css?v=20261228">
 </head>
 <body id="top">
 
@@ -29,73 +31,124 @@
   </div>
 </header>
 
-<main class="wrap case">
-
+<main class="wrap case trading clauside">
   <div class="case-head">
     <a class="crumb" href="../#projects">← all projects</a>
     <h1>Clauside</h1>
-    <p class="lede">A browser sidebar extension that reads the page you are on and answers questions about it with Claude or ChatGPT. It has no server of its own: requests go straight from the browser to the model provider.</p>
-    <ul class="stack"><li>JavaScript</li><li>WebExtensions Manifest V3</li><li>Anthropic Messages API</li><li>OpenAI Responses API</li><li>Swift</li><li>KaTeX</li></ul>
-    <ul class="facts">
-      <li><b>2</b>browsers from one codebase</li>
-      <li><b>2</b>model providers</li>
-      <li><b>18</b>versions, 0.3.1 to 0.8.6</li>
-      <li><b>2,400</b>lines in the sidebar script</li>
-      <li><b>0</b>servers or analytics</li>
-    </ul>
-    <p class="note">The source is private. This page describes the design; the screenshot uses a made-up demo article.</p>
+    <p class="lede">I built a sidebar for Firefox and Chrome so I can ask Claude or GPT about the page I’m reading. I can highlight a sentence, ask how it changes the answer and keep the original article in view.</p>
+    <p class="plinks"><a href="https://github.com/tw-79/clauside">Code examples on GitHub</a></p>
+  </div>
+  <fieldset class="screens">
+    <legend>Explore Clauside</legend>
+    <div class="screen-picker">
+      <input type="radio" name="screen" id="home" checked><label for="home">Overview</label>
+      <input type="radio" name="screen" id="scan"><label for="scan">Follow-up</label>
+      <span>Fictional report · Simulated replies and usage</span>
+    </div>
+    <figure class="home">
+      <img src="../assets/clauside-overview.png" width="2100" height="1452" alt="Library attendance chart and a Clauside table comparing weekday visits at three branches." fetchpriority="high">
+      <div class="reply-crop"><img src="../assets/clauside-overview.png" width="2100" height="1452" alt="" fetchpriority="high"></div>
+      <figcaption>Riverside went from 180 to 240 visits per weekday. The sidebar shows how that increase compares with the other branches.</figcaption>
+    </figure>
+    <figure class="scan">
+      <img src="../assets/clauside-followup.png" width="2100" height="1452" alt="A highlighted sentence about a nearby closure and a follow-up question in the same chat." loading="lazy">
+      <div class="reply-crop"><img src="../assets/clauside-followup.png" width="2100" height="1452" alt="" loading="lazy"></div>
+      <figcaption>I highlighted the note about repairs. The reply explains why longer hours alone might not account for the extra visits.</figcaption>
+    </figure>
+  </fieldset>
+  <div class="details">
+    <h2>System architecture</h2>
+    <p>When I copy a form into a chat, I get the labels but lose which boxes I checked. I wrote a JavaScript extension that reads the form values along with the page text. It uses my key to send the question and chat history straight to the provider’s application programming interface (API). I don’t run a server in between.</p>
   </div>
 
-  <figure>
-    <img src="../assets/clauside.png" alt="Clauside open beside a demo article, showing a streamed summary with a table and its web search steps" width="640" height="400" loading="lazy">
-    <figcaption>The sidebar next to a demo page: the question, the search and reading steps, and a streamed answer with a table.</figcaption>
+  <figure class="arch" id="architecture">
+    <button class="arch-open" type="button" aria-haspopup="dialog" hidden>
+      <span>Enlarge diagram <span aria-hidden="true">↗</span></span>
+    </button>
+    <p class="arch-fallback">The diagram hasn’t loaded. The steps below describe how Clauside works.</p>
+    <dialog class="arch-view" aria-label="System architecture">
+      <form method="dialog">
+        <strong>System architecture</strong>
+        <select aria-label="Jump to a component"><option value="">Jump to</option></select>
+        <button type="button" class="zoom-out" aria-label="Zoom out">−</button>
+        <output aria-label="Zoom level"></output>
+        <button type="button" class="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" class="fit">Fit</button>
+        <button type="submit" autofocus>Close</button>
+      </form>
+      <div class="arch-scroll" tabindex="0" role="region" aria-label="Architecture diagram. Scroll or drag to pan."></div>
+    </dialog>
+    <figcaption>The dashed arrows show two optional inputs. I can share the current page or use the Mac helper to read a local PDF in Firefox. The model I pick determines which provider gets the request.</figcaption>
   </figure>
 
-  <section>
-    <h2>The problem</h2>
-    <p>Asking an AI model about a web page usually means copying text into another tab, and losing the tables, links and anything inside embedded frames on the way. Hosted assistants that avoid the copying route the page through their own servers.</p>
-    <p>Clauside keeps the assistant beside the page and removes the middle layer. The user brings their own API key, and the page content, questions and answers travel only between the browser and the provider they picked. Chats and keys are stored on the device.</p>
-  </section>
-
-  <section>
-    <h2>Architecture and trade-offs</h2>
+  <div class="details">
+    <p>Firefox opens a sidebar and Chrome opens a side panel. Each browser has its own manifest, the file that tells it how to load the extension, and a short script to open the panel. The rest of the sidebar code is the same.</p>
+    <p>If Chrome can’t read an embedded page and rejects the whole request, I try again with just the main page. If the browser blocks the page itself, the sidebar explains the problem. Turning off page sharing skips the next capture. Text I shared earlier still travels with that chat, even if I switch providers.</p>
     <ol class="flow">
-      <li><b>Capture the page</b><span>Text from every frame, plus links, the meta description, highlighted text and form state. Optionally a downscaled screenshot of the visible area.</span></li>
-      <li><b>Build the request</b><span>The provider is inferred from the model id. A page or PDF already sent in this chat is not sent again while it is unchanged, and only the newest screenshot is kept.</span></li>
-      <li><b>Stream the answer</b><span>Text, summarized reasoning, web search calls and source links stream into the same interface for both providers.</span></li>
-      <li><b>Render and store</b><span>Markdown and LaTeX math (bundled KaTeX) are rendered in the panel. Chats are saved to local extension storage and merged across windows.</span></li>
+      <li><b>Read the tab</b><span>With page sharing on, I collect text, links and form values. The camera button controls whether I include a screenshot. It starts on.</span></li>
+      <li><b>Build the request</b><span>I check whether the chat already contains this version of the page. If I’ve shared several page screenshots, only the latest one goes in the request.</span></li>
+      <li><b>Ask the model</b><span>I use Anthropic’s Messages API for Claude and OpenAI’s Responses API for GPT. Both can search the web. Claude can also open a link from the page.</span></li>
+      <li><b>Display the answer</b><span>The sidebar shows search activity and source links as they arrive. I use Markdown to format tables like the one in the library example and KaTeX to display equations.</span></li>
     </ol>
-    <div class="scroll">
-    <table>
-      <thead><tr><th>Decision</th><th>Chosen</th><th>Why</th></tr></thead>
-      <tbody>
-        <tr><td>Backend</td><td>None. The browser calls the provider's API directly</td><td>Nothing to host, and no third party ever holds page content or keys.</td></tr>
-        <tr><td>Two browsers</td><td>One shared codebase with a one-line API shim and a build script</td><td>Firefox uses a sidebar and Chrome a side panel with a service worker. Only the manifest and background script differ.</td></tr>
-        <tr><td>Two providers</td><td>One interface, two request paths</td><td>Each provider streams in a different event format, so both are mapped onto the same set of interface updates.</td></tr>
-        <tr><td>Screenshots</td><td>Sent with the request, never stored</td><td>They help with visual pages but are the most sensitive thing captured.</td></tr>
-        <tr><td>Math rendering</td><td>KaTeX shipped inside the extension</td><td>Manifest V3 extensions cannot load remote scripts.</td></tr>
-      </tbody>
-    </table>
-    </div>
+    <ul class="stack"><li>JavaScript</li><li>WebExtensions Manifest V3</li><li>Anthropic Messages API</li><li>OpenAI Responses API</li><li>Swift</li><li>KaTeX</li></ul>
+    <ul class="facts">
+      <li><b>2</b> browsers sharing the sidebar code</li>
+      <li><b>8</b> model choices in version 0.8.7</li>
+      <li><b>10</b> attachments allowed per question</li>
+    </ul>
+  </div>
+
+  <section>
+    <h2>Asking about a highlight on an unchanged page</h2>
+    <p>In the library example, Riverside gained 60 visits per weekday. For the follow-up, I highlighted the sentence about a nearby library closing for repairs. That gives the model another possible explanation for the increase.</p>
+    <p>I compare the page address and a signature I make from the captured text. The signature combines the text length with a hash, a short value that lets me check for edits. I keep the selection separate so highlighting a sentence leaves the signature alone. In one test, changing a library’s closing time from 6 p.m. to 7 p.m. changed the hash even though the text stayed the same length.</p>
+    <p>The first copy of the article still goes to the provider in the chat history. If the address and signature match, the new message carries the highlighted sentence and a reference to that earlier copy. That’s what “unchanged, not re-sent” means in the sidebar.</p>
+    <details>
+      <summary>View JavaScript excerpt · page-dedup.js</summary>
+<pre><code>function pageSignature(page) {
+  if (page.document) {
+    const d = page.document.data;
+    return `pdf:${d.length}:${hashString(d.slice(0, 4000) + d.slice(-4000))}`;
+  }
+  return `text:${page.text.length}:${hashString(page.text)}`;
+}</code></pre>
+    </details>
   </section>
 
   <section>
-    <h2>Hardest challenge: reading local PDFs</h2>
-    <p>Online PDFs are simple: the extension fetches the file and sends it whole as a document. A PDF opened from disk is different, because Firefox does not let an extension read <code>file://</code> pages. It took three attempts.</p>
-    <ol class="flow">
-      <li><b>Attach by hand</b><span>A file button and drag-and-drop. It worked, but the user had to find the file they were already looking at.</span></li>
-      <li><b>Native messaging helper in Python</b><span>A small local program the extension can ask for a file. A plain script has no way to make macOS show its folder-access prompt, so protected folders stayed out of reach.</span></li>
-      <li><b>Signed helper app in Swift</b><span>A signed app lets macOS ask the user for folder access. The file dialog stays as the fallback, and the panel explains helper errors in plain words.</span></li>
-    </ol>
+    <h2>Recovering a paused answer</h2>
+    <p>Both providers stream answers as server-sent events, small updates the browser can display while the model is still writing. A single update can arrive in pieces. I wait for the whole event, then translate each provider’s format into the same sidebar actions, like adding text or showing a citation.</p>
+    <p>When Claude pauses during a search, I send back the response blocks it already produced so it can continue. I let Claude resume up to three times. If OpenAI returns a 400 error that mentions the reasoning setting, I retry once without that setting. The sidebar shows other errors immediately.</p>
+    <p>If I press Stop halfway through an answer, I keep the text I’ve received and mark it as stopped. If I stop before any text arrives, the sidebar restores my question unless I’ve already typed something else.</p>
   </section>
 
   <section>
-    <h2>Result</h2>
-    <p>In use in Firefox and Chrome. Firefox builds are signed through Mozilla's unlisted channel so they install permanently; the Chrome build is packaged with a setup guide for people I share it with. Eighteen versions shipped between early November and mid December 2026.</p>
-    <p>Later versions added file attachments by paperclip, paste or drop, image previews in the chat, a guard against double sends, and merging of chats saved from several windows instead of overwriting them.</p>
-    <p>Not done: there is no automated test suite, and it is not listed in a public extension store.</p>
+    <h2>Reading a local PDF in Firefox</h2>
+    <p>I could see a PDF in Firefox, but the extension couldn’t read the file on disk. My first fix was a file picker. It worked, though I had to find the document I already had open.</p>
+    <p>I tried a Python helper, but it couldn’t get access to protected folders on my Mac. I switched to a signed Swift app so macOS could ask for permission. I used Firefox’s native messaging feature so the extension could ask the app for the PDF. The app sends the file back in chunks. I kept the file picker for anyone without the helper.</p>
   </section>
 
+  <section>
+    <h2>Saving chats from two windows</h2>
+    <p>When I start a chat in one window, another window may still have an older list. Saving that list could erase the new conversation. I run saves one at a time within each window and read the stored list before writing. I add chats created elsewhere and take the newer version of a closed chat. I keep my own copy of the chat I’m typing in.</p>
+    <details>
+      <summary>View JavaScript excerpt · chat-merge.js</summary>
+<pre><code>  for (const s of Array.isArray(stored) ? stored : []) {
+    if (!s || !s.id || deletedIds.has(s.id)) continue;
+    const i = chats.findIndex((c) =&gt; c.id === s.id);
+    if (i &lt; 0) chats.push(s); // made in another window
+    else if (s.id !== currentId &amp;&amp; (s.updatedAt || 0) &gt; (chats[i].updatedAt || 0)) chats[i] = s; // continued in another window
+  }</code></pre>
+    </details>
+    <p>Saved chats include the captured page text, attachment names and the contents of text files. I strip out screenshots, PDF files and image data. If I choose a local PDF with the file picker, the extension can save a separate copy on the device so I don’t have to pick it again. Files the Swift helper reads stay in memory for the session. When I reload a chat from storage and share the same PDF, the extension attaches it again.</p>
+  </section>
+
+  <section>
+    <h2>What the offline tests caught</h2>
+    <p>On 2026-12-28, I ran 16 offline checks on the public JavaScript excerpts. All 16 matched the expected behavior. One reproduced a limitation in how I compare PDFs. I check the encoded length and sample the first and last 4,000 characters. Changing one character in the middle of a 10,000-character test string went undetected.</p>
+    <p>Six more checks passed against the request handlers in version 0.8.7. I split simulated replies into seven-byte chunks and checked that the sidebar code could reconstruct the text, resume a paused answer and keep a citation after a retry.</p>
+    <p>The extension has no built-in test suite. These checks used simulated storage and replies. They didn’t measure live response times or test two windows writing at exactly the same time.</p>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -104,8 +157,8 @@
       <div><h4>Projects</h4><ul>
         <li><a href="../projects/alchemist.html">Alchemist</a><span>write-up</span></li>
         <li><a href="../projects/trading-platform.html">Market Intelligence Platform</a></li>
-        <li><a href="https://github.com/tw-79/sermon-search">Sermon Search</a><span>GitHub</span></li>
-        <li><a href="https://github.com/tw-79/clauside">Clauside</a><span>GitHub</span></li>
+        <li><a href="sermon-search.html">Sermon Search</a></li>
+        <li><a href="clauside.html">Clauside</a></li>
       </ul></div>
       <div><h4>Contact</h4><ul>
         <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
@@ -120,5 +173,170 @@
 <a class="to-top" href="#top" aria-label="Back to top">↑</a>
 <script src="../site.js"></script>
 
+<script type="text/plain" id="arch-src">
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, sans-serif","fontSize":"15px","lineColor":"#858585"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":50,"wrappingWidth":330},"themeCSS":".nodeLabel {line-height:1.4} .nodeLabel small {font-size:13px} .cluster-label .nodeLabel {font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase} .edgeLabel p {font-size:13px}"}}%%
+flowchart LR
+  subgraph SRC["Browser inputs"]
+    PAGE("<b>Page capture</b><br/>text, links and forms<br/><small>Optional screenshot</small>")
+    ASK("<b>Question</b><br/>model choice and files<br/><small>Firefox or Chrome</small>")
+    PDF("<b>Local PDF</b><br/>Swift helper on macOS<br/><small>Firefox native messaging</small>")
+  end
+
+  subgraph REQ["Request"]
+    BUILD("<b>Request builder</b><br/>check for repeat pages<br/><small>URL and content signature</small>")
+  end
+
+  subgraph AI["Model providers"]
+    CLAUDE("<b>Claude</b><br/>web search and fetch<br/><small>Anthropic Messages API</small><br/><small>Resume up to 3 times</small>")
+    GPT("<b>GPT</b><br/>web search<br/><small>OpenAI Responses API</small><br/><small>Retry once if reasoning option fails</small>")
+  end
+
+  subgraph EVENTS["Streaming"]
+    PARSE("<b>Stream parsers</b><br/>read both formats<br/><small>Server-sent events</small>")
+  end
+
+  subgraph OUT["In the browser"]
+    REPLY("<b>Sidebar answer</b><br/>text, searches and links<br/><small>Markdown and KaTeX</small>")
+    CHAT[("<b>Saved chats</b><br/>merge across windows<br/><small>Local extension storage</small>")]
+  end
+
+  PAGE -.-> BUILD
+  ASK --> BUILD
+  PDF -.-> BUILD
+  BUILD --> CLAUDE
+  BUILD --> GPT
+  CLAUDE --> PARSE
+  GPT --> PARSE
+  PARSE --> REPLY
+  PARSE --> CHAT
+
+  class PAGE,ASK src
+  class PDF auto
+  class BUILD,PARSE hub
+  class CLAUDE,GPT ai
+  class REPLY,CHAT out
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  if (!window.mermaid) return;
+  const figure = document.getElementById("architecture");
+  const open = figure.querySelector(".arch-open");
+  const viewer = figure.querySelector("dialog");
+  const viewport = viewer.querySelector(".arch-scroll");
+  const level = viewer.querySelector("output");
+  const minus = viewer.querySelector(".zoom-out");
+  const plus = viewer.querySelector(".zoom-in");
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", flowchart: { htmlLabels: true, useMaxWidth: false } });
+  try {
+    await document.fonts.ready;
+    const result = await mermaid.render("arch-svg", document.getElementById("arch-src").textContent.trim());
+    open.insertAdjacentHTML("beforeend", result.svg);
+  } catch (error) {
+    console.error("Architecture diagram failed to render", error);
+    return;
+  }
+  const svg = open.querySelector("svg");
+  const box = svg.viewBox.baseVal;
+  svg.removeAttribute("height");
+  svg.removeAttribute("width");
+  svg.style.maxWidth = "none";
+  svg.setAttribute("aria-hidden", "true");
+  viewport.setAttribute("aria-description", "Clauside checks for repeat pages, then sends the question and chat history directly to Anthropic for Claude or OpenAI for GPT. Each provider streams its answer in a different format. The sidebar shows the answer and sources as they arrive and saves the chat in the browser.");
+  figure.querySelector(".arch-fallback").hidden = true;
+  open.hidden = false;
+
+  const jump = viewer.querySelector("select");
+  const nodes = Array.from(svg.querySelectorAll(".node"));
+  nodes.forEach((node, index) => {
+    jump.add(new Option(node.querySelector("b").textContent, index));
+  });
+
+  let scale, fit;
+  function zoom(next, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
+    // Keep the point under the cursor (or the centre of the view) in place.
+    const frame = viewport.getBoundingClientRect();
+    const before = svg.getBoundingClientRect();
+    const u = (frame.left + x - before.left) / before.width;
+    const v = (frame.top + y - before.top) / before.height;
+    scale = Math.max(fit, Math.min(3, next));
+    svg.style.width = box.width * scale + "px";
+    viewport.scrollTo(u * svg.clientWidth - x, v * svg.clientHeight - y);
+    level.value = Math.round(scale * 100) + "%";
+    viewport.classList.toggle("fitted", scale === fit);
+    minus.disabled = scale <= fit + 0.001;
+    plus.disabled = scale >= 2.999;
+  }
+
+  function fitView() {
+    fit = Math.min(viewport.clientWidth / box.width, viewport.clientHeight / box.height, 1);
+    zoom(fit);
+  }
+  function showNode(node) {
+    zoom(1);
+    node.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  }
+  jump.addEventListener("change", () => {
+    if (jump.value !== "") showNode(nodes[jump.value]);
+    jump.selectedIndex = 0;
+  });
+  function nearestNode(event) {
+    // Snap to the nearest component, even if the tap lands between boxes.
+    let target = svg.querySelector(".src");
+    if (event.detail && event.clientY >= svg.getBoundingClientRect().top) {
+      let nearest = Infinity;
+      for (const node of nodes) {
+        const rect = node.getBoundingClientRect();
+        const distance = Math.hypot(event.clientX - rect.left - rect.width / 2,
+                                    event.clientY - rect.top - rect.height / 2);
+        if (distance < nearest) {
+          nearest = distance;
+          target = node;
+        }
+      }
+    }
+    return target;
+  }
+  viewport.addEventListener("click", event => {
+    if (scale === fit) showNode(nearestNode(event));
+  });
+  open.addEventListener("click", event => {
+    const target = nearestNode(event);
+    open.style.height = open.offsetHeight + "px";
+    viewport.append(svg);
+    viewer.showModal();
+    fitView();
+    showNode(target);
+  });
+  viewer.addEventListener("close", () => {
+    svg.style.width = "";
+    open.append(svg);
+    open.style.height = "";
+  });
+  window.addEventListener("resize", () => { if (viewer.open) fitView(); });
+  viewer.querySelector(".fit").addEventListener("click", fitView);
+  minus.addEventListener("click", () => zoom(scale / 1.3));
+  plus.addEventListener("click", () => zoom(scale * 1.3));
+  viewer.addEventListener("keydown", event => {
+    if (event.target === jump || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "+" || event.key === "=") plus.click();
+    if (event.key === "-") minus.click();
+    if (event.key === "0") fitView();
+  });
+  viewport.addEventListener("wheel", event => {
+    event.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+    zoom(scale * Math.exp(-event.deltaY * 0.002), event.clientX - rect.left, event.clientY - rect.top);
+  }, { passive: false });
+  // Touchscreens use native two-dimensional scrolling.
+  viewport.addEventListener("pointerdown", event => {
+    if (scale !== fit && event.pointerType === "mouse" && event.button === 0) viewport.setPointerCapture(event.pointerId);
+  });
+  viewport.addEventListener("pointermove", event => {
+    if (event.pointerType === "mouse" && viewport.hasPointerCapture(event.pointerId))
+      viewport.scrollBy(-event.movementX, -event.movementY);
+  });
+});
+</script>
 </body>
 </html>

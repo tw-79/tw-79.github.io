@@ -1,0 +1,23 @@
+/* Stack the article and the relevant part of its reply on narrow screens. */
+.clauside .reply-crop { display: none; }
+@media (max-width: 40rem) {
+  .clauside .screens img {
+    aspect-ratio: 1266 / 1452;
+    object-fit: cover;
+    object-position: left top;
+    border-radius: 6px 6px 0 0;
+    border: 0;
+  }
+  .clauside .reply-crop {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 834 / 768;
+    border-radius: 0 0 6px 6px;
+  }
+  .clauside .scan .reply-crop { aspect-ratio: 834 / 1200; }
+  .clauside .reply-crop img {
+    aspect-ratio: 834 / 1452;
+    object-position: right top;
+    border-radius: 0;
+  }
+}
