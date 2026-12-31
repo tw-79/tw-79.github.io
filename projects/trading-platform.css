@@ -1,0 +1,26 @@
+/* Market Intelligence Platform: rules for this page only.
+   The gallery, diagram and code-excerpt rules shared by all case studies are in trading.css. */
+
+/* Gallery: the four screenshots sit in one grid cell, so the box keeps the height of the tallest tab
+   (picture plus caption) and nothing below it moves when a tab is switched. The pictures are already
+   downloaded, so a hidden tab only has to be made visible. */
+@supports selector(:has(a)) {
+  .screen-stack { display: grid; }
+  .screen-stack > figure { grid-area: 1 / 1; min-width: 0; }
+  .screens:has(#home:checked) .screen-stack figure:not(.home),
+  .screens:has(#scan:checked) .screen-stack figure:not(.scan),
+  .screens:has(#flow:checked) .screen-stack figure:not(.flow-chart),
+  .screens:has(#options:checked) .screen-stack figure:not(.options) { display: block; visibility: hidden; }
+  /* The four pictures differ by up to five pixels in height. One shared shape keeps the caption still.
+     Anchored to the bottom edge, so the "Simulated data" line there is never trimmed. */
+  .screen-stack img { aspect-ratio: 2100 / 1180; object-fit: cover; object-position: bottom; }
+}
+
+/* Tech list: nine tags. They fill one row where the text column has its full width,
+   and form three rows of three below that, so no tag is left alone on a row. */
+.stack { gap: 0.3rem; }
+.stack li { padding-inline: 0.4rem; }
+@media (max-width: 45.99rem) {
+  .stack { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; }
+  .stack li { margin: 0; }
+}

@@ -8,9 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
-<link rel="stylesheet" href="../style.css?v=9679e4c0">
+<link rel="stylesheet" href="../style.css?v=61a82d4e">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
-<link rel="stylesheet" href="trading.css?v=20261223-2">
+<link rel="stylesheet" href="trading.css?v=20261231-3">
+<link rel="stylesheet" href="trading-platform.css?v=20261231-3">
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
@@ -49,22 +50,24 @@
       <input type="radio" name="screen" id="options"><label for="options">Options</label>
       <span>Demo account · Simulated data</span>
     </div>
+    <div class="screen-stack">
     <figure class="home">
-      <img src="../assets/trading-home.webp" width="3456" height="1946" alt="Account summary, market sentiment gauge and daily plan alongside news" fetchpriority="high">
+      <img src="../assets/trading-home-2100.webp" width="2100" height="1182" alt="Account summary, market sentiment gauge and daily plan alongside news" fetchpriority="high">
       <figcaption>FastAPI combines cached account snapshots with the latest scan and news feed.</figcaption>
     </figure>
     <figure class="scan">
-      <img src="../assets/trading-scan.webp" width="3452" height="1942" alt="Closing brief, scan summary and a grid of buy and sell pressure by ticker" loading="lazy">
+      <img src="../assets/trading-scan-2100.webp" width="2100" height="1181" alt="Closing brief, scan summary and a grid of buy and sell pressure by ticker" fetchpriority="low" decoding="async">
       <figcaption>The report groups scanner output by ticker and sector. Here it ranks 69 stocks by buying pressure.</figcaption>
     </figure>
     <figure class="flow-chart">
-      <img src="../assets/trading-flow.webp" width="3456" height="1950" alt="NVDA timeline with off-exchange and open-market activity above daily inflows and outflows" loading="lazy">
+      <img src="../assets/trading-flow-2100.webp" width="2100" height="1185" alt="NVDA timeline with off-exchange and open-market activity above daily inflows and outflows" fetchpriority="low" decoding="async">
       <figcaption>The SVG chart aligns two cumulative series with daily totals. Yellow dots mark days when their directions differ.</figcaption>
     </figure>
     <figure class="options">
-      <img src="../assets/trading-options.webp" width="3456" height="1942" alt="Covered call comparison with expiration dates, strikes, premiums and estimated assignment probabilities" loading="lazy">
+      <img src="../assets/trading-options-2100.webp" width="2100" height="1180" alt="Covered call comparison with expiration dates, strikes, premiums and estimated assignment probabilities" fetchpriority="low" decoding="async">
       <figcaption>The options view groups contracts by expiration and recalculates the comparison for each strike.</figcaption>
     </figure>
+    </div>
   </fieldset>
 
   <div class="details">
@@ -151,7 +154,7 @@
       <p>For 90 seconds the server returns the cached result. After that it serves the snapshot with its age and starts a background refresh if one isn’t already running. At ten minutes the request waits for fresh data.</p>
     </div>
     <figure>
-      <img src="../assets/demo-stock-mobile.png" alt="Mobile scan signals above a bar chart of daily dark-pool inflows and outflows over 124 trading days" width="780" height="1676" loading="lazy">
+      <img src="../assets/demo-stock-mobile-780.webp" alt="Mobile scan signals above a bar chart of daily dark-pool inflows and outflows over 124 trading days" width="780" height="1676" loading="lazy" decoding="async">
       <figcaption>The mobile layout stacks scan results above 124 days of simulated data.</figcaption>
     </figure>
   </section>
@@ -162,7 +165,7 @@
     <p>Before the full scan, the job checks the exchange calendar and asks Polygon for the day’s SPY and QQQ bars. If both requests succeed but neither returns a bar, it skips the scan. If the feed fails, the job runs anyway. I’d rather run an extra scan on a holiday than lose a day of data to a network error.</p>
     <p>If I’ve already run a successful scan after the close, the scheduled job skips it. I can stop a scan without taking down the dashboard. A watchdog handles stuck processes, and the scheduler retries a failed run once, five minutes later.</p>
     <figure>
-      <img src="../assets/demo-report.png" alt="MACD report grouping stocks into six sectors with signals across daily to 30-minute intervals" width="2254" height="1138" loading="lazy">
+      <img src="../assets/demo-report-1400.webp" alt="MACD report grouping stocks into six sectors with signals across daily to 30-minute intervals" width="1400" height="707" loading="lazy" decoding="async">
       <figcaption>This simulated report groups three sessions of MACD signals by sector and time interval.</figcaption>
     </figure>
   </section>
@@ -179,7 +182,7 @@
     <p>I built a chart that compares equity prices, Treasury yields and a Brent crude fund across 999 trading days from October 3, 2022 to September 25, 2026. The feeds don’t always publish on the same dates.</p>
     <p>I align the series by trading day and carry the last known observation forward when an update is missing. For a weekly or monthly view, I keep the last trading day of each period. The correlation calculation pairs percentage returns on prices with percentage-point changes in yields, skipping pairs with missing values.</p>
     <figure id="macro">
-      <img src="../assets/demo-macro.png" alt="Five lines showing percentage changes in QQQ, SPY, Treasury yields and a Brent crude fund from October 2022 to September 2026" width="2078" height="1884" loading="lazy">
+      <img src="../assets/demo-macro-1400.webp" alt="Five lines showing percentage changes in QQQ, SPY, Treasury yields and a Brent crude fund from October 2022 to September 2026" width="1400" height="1269" loading="lazy" decoding="async">
       <figcaption>The chart plots percentage changes from a common baseline. This screenshot uses simulated data.</figcaption>
     </figure>
   </section>
@@ -232,7 +235,7 @@
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-cols">
-      <div><h4>Projects</h4><ul>
+      <div><h2>Projects</h2><ul>
         <li><a href="trading-platform.html">Market Intelligence Platform</a></li>
         <li><a href="alchemist.html">Alchemist</a></li>
         <li><a href="sermon-search.html">Sermon Search</a></li>
@@ -240,7 +243,7 @@
         <li><a href="clauside.html">Clauside</a></li>
         <li><a href="qqq-regression.html">QQQ Return Regression</a></li>
       </ul></div>
-      <div><h4>Contact</h4><ul>
+      <div><h2>Contact</h2><ul>
         <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
         <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
         <li><a href="https://github.com/tw-79">GitHub</a></li>

@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
-<link rel="stylesheet" href="../style.css?v=9679e4c0">
+<link rel="stylesheet" href="../style.css?v=61a82d4e">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
-<link rel="stylesheet" href="trading.css?v=20261223-2">
-<link rel="stylesheet" href="sermon.css?v=20261228">
+<link rel="stylesheet" href="trading.css?v=20261231-3">
+<link rel="stylesheet" href="sermon.css?v=20261231-3">
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
@@ -46,8 +46,8 @@
       <input type="radio" name="screen" id="scan"><label for="scan">Library</label>
       <span>Anonymized interface · Fictional examples</span>
     </div>
-    <figure class="home"><img src="../assets/sermon-answer.png" width="2560" height="1700" alt="An English question about prayer and patience with two cited recordings and timestamps." fetchpriority="high"><figcaption>In this sample answer, the timestamps take the reader to 12:34 in the first recording and 08:18 in the second.</figcaption></figure>
-    <figure class="scan"><img src="../assets/sermon-library.png" width="2560" height="1700" alt="English library filters above six fictional sermon titles and summaries." loading="lazy"><figcaption>Readers can filter by theme, type or year. Three of the six sample sermons appear under “Prayer &amp; worship.”</figcaption></figure>
+    <figure class="home"><img src="../assets/sermon-answer-2100.webp" width="2100" height="1395" alt="An English question about prayer and patience with two cited recordings and timestamps." fetchpriority="high"><figcaption>In this sample answer, the timestamps take the reader to 12:34 in the first recording and 08:18 in the second.</figcaption></figure>
+    <figure class="scan"><img src="../assets/sermon-library-2100.webp" width="2100" height="1395" alt="English library filters above six fictional sermon titles and summaries." fetchpriority="low" decoding="async"><figcaption>Readers can filter by theme, type or year. Three of the six sample sermons appear under “Prayer &amp; worship.”</figcaption></figure>
   </fieldset>
   <div class="details">
     <h2>System architecture</h2>
@@ -106,7 +106,7 @@
     <p>The English word “grace” shares no letters with its Chinese translation. I run multilingual-e5-large locally to turn each passage into an embedding, a list of 1,024 numbers representing its meaning. I can compare an English question with a Chinese passage even when they share no words.</p>
     <p>I give the model a <code>passage:</code> prefix when I build the index and a <code>query:</code> prefix when someone searches. I store the vectors in SQLite and load them into memory. NumPy compares the question with all the passages in one calculation. That saves me a separate database service, though the work grows with every passage I add.</p>
     </div>
-    <figure class="phone"><img src="../assets/sermon-mobile.png" width="780" height="2200" alt="The English answer on a phone with timestamps grouped by recording." loading="lazy"><figcaption>On a phone, readers can tap a timestamp below each source to hear the surrounding discussion.</figcaption></figure>
+    <figure class="phone"><img src="../assets/sermon-mobile-780.webp" width="780" height="2200" alt="The English answer on a phone with timestamps grouped by recording." loading="lazy" decoding="async"><figcaption>On a phone, readers can tap a timestamp below each source to hear the surrounding discussion.</figcaption></figure>
   </section>
 
   <section>
@@ -223,7 +223,7 @@ finally:
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-cols">
-      <div><h4>Projects</h4><ul>
+      <div><h2>Projects</h2><ul>
         <li><a href="trading-platform.html">Market Intelligence Platform</a></li>
         <li><a href="alchemist.html">Alchemist</a></li>
         <li><a href="sermon-search.html">Sermon Search</a></li>
@@ -231,7 +231,7 @@ finally:
         <li><a href="clauside.html">Clauside</a></li>
         <li><a href="qqq-regression.html">QQQ Return Regression</a></li>
       </ul></div>
-      <div><h4>Contact</h4><ul>
+      <div><h2>Contact</h2><ul>
         <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
         <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
         <li><a href="https://github.com/tw-79">GitHub</a></li>

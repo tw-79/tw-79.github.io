@@ -1,5 +1,12 @@
-.alchemist .screens:has(#search:checked) figure:not(.search),
-.alchemist .screens:has(#architect:checked) figure:not(.architect),
+/* The three examples share one grid cell, so the gallery is always as tall as the tallest one
+   and the page below stays put when the tab changes. Without :has() all three simply show. */
+@supports selector(:has(a)) {
+  .alchemist .stage, .alchemist .stage > figure { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .alchemist .stage > figure { grid-area: 1 / 1; grid-template-rows: 1fr auto; }
+  .alchemist .screens:has(#overview:checked) figure:not(.overview),
+  .alchemist .screens:has(#search:checked) figure:not(.search),
+  .alchemist .screens:has(#architect:checked) figure:not(.architect) { visibility: hidden; }
+}
 .excerpt:not(:has(:checked)) mark, .excerpt:has(:checked) .cut { display: none; }
 
 .alchemist { --available: #76d6af; --proposed: #b8a9ff; }
@@ -15,9 +22,20 @@
 .example > div { padding: clamp(1rem, 3vw, 2rem); align-content: center; }
 .example > div + div { border-left: 1px solid var(--line); }
 .exchange small, .route-line { font: .8rem/1.4 var(--mono); color: var(--link); }
+.exchange small { display: block; padding: .41rem 0 .27rem; }
 .architect .exchange small { color: var(--proposed); }
-.exchange h3 { font-size: 1.35rem; line-height: 1.3; margin: .6rem 0; text-wrap: balance; }
+.alchemist .exchange h2 { font: 700 1.35rem/1.3 var(--sans); margin: .6rem 0; text-wrap: balance; }
 .exchange p { margin: 0; font-size: 1.08rem; }
+/* Side by side, the two search results keep their labels, titles and text on shared rows. */
+@media not all and (max-width: 51rem) {
+  @supports (grid-template-rows: subgrid) {
+    .search .example { grid-template-rows: 1fr auto auto auto 1fr; }
+    .search .exchange { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
+    .search .exchange small { grid-row: 2; }
+    .search .exchange h2 { grid-row: 3; }
+    .search .exchange p { grid-row: 4; }
+  }
+}
 .routes {
   display: grid;
   gap: 1.6rem;
@@ -55,28 +73,41 @@
 .excerpt figcaption { margin: 0; font-size: 1rem; }
 .excerpt label { display: inline-flex; min-height: 44px; gap: .6rem; align-items: center; cursor: pointer; }
 .excerpt input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
+.excerpt input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .excerpt p { margin: .3rem 0; border-left: 2px solid var(--link); padding-left: 1rem; }
 @media (max-width: 51rem) {
   .example { grid-template-columns: 1fr; }
   .example > div + div { border-left: 0; border-top: 1px solid var(--line); }
   .routes { gap: 1rem; }
   .route > span:not(.route-line) { font-size: .94rem; padding-block: .55rem; }
-  .route-line { font-size: .73rem; }
+  .route-line { font-size: .75rem; }
+}
+/* On phones the diagram runs closer to the panel edge, so the longest box label keeps a margin. */
+@media (max-width: 30rem) {
+  .example .routes { padding-inline: .55rem; }
+  .route { grid-template-columns: minmax(0, 1fr) 28% minmax(0, 1fr); }
 }
 @media (max-width: 23rem) {
   .alchemist .screen-picker { display: flex; gap: 0 .5rem; }
   .alchemist .screen-picker span { text-align: left; }
-  .example .routes { padding-inline: .55rem; }
-  .route-line { font-size: .65rem; }
+  .route-line { padding-right: .3rem; }
   .route > span:not(.route-line) { font-size: .83rem; }
 }
 .allocation { display: flex; margin: .25rem 0 1rem; gap: 3px; }
-.allocation span { padding: .45rem .2rem; font: 600 .9rem/1.25 var(--sans); text-align: center; align-content: center; }
+/* Every segment carries a border, so the bar keeps its height when the dashed one goes. */
+.allocation span { padding: .45rem .2rem; border: 1px solid transparent; font: 600 .9rem/1.25 var(--sans); text-align: center; align-content: center; }
 .allocation span:first-child { flex: 2; background: color-mix(in srgb, var(--link) 13%, transparent); color: var(--link); }
 .allocation span:nth-child(2) { flex: 1; background: var(--line); }
 .allocation span:last-child { flex: 1; border: 1px dashed var(--muted); color: var(--muted); }
 .excerpt:has(:checked) .allocation span:first-child { flex: 3; }
 .excerpt:has(:checked) .allocation span:last-child { display: none; }
+
+/* Hold the diagram's place while Mermaid draws it, so the text below does not get pushed down.
+   0.597 is the drawing's height over its width; the rest is the "Enlarge diagram" line and the row of zoom links. */
+.js .arch:not(.no-diagram) > .arch-fallback {
+  height: calc((min(100vw, var(--max)) - 2 * clamp(1rem, 5vw, 1.5rem)) * 0.597 + 44px + 2.72rem);
+  margin: 0;
+}
 
 /* Direct access to small diagram labels on touch screens. */
 .alchemist .arch-focus:not([hidden]) {
@@ -90,7 +121,10 @@
   font-size: .95rem;
 }
 .arch-focus button { min-height: 44px; color: var(--link); }
-.arch-focus button:hover { text-decoration: underline; text-underline-offset: .18em; }
+.arch-focus button:active { opacity: .7; }
+@media (hover: hover) and (pointer: fine) {
+  .arch-focus button:hover { text-decoration: underline; text-underline-offset: .18em; }
+}
 .arch-view #arch-svg .node.focused .label-container {
   stroke-width: 2.5px;
   fill: color-mix(in srgb, var(--ink) 18%, var(--bg));

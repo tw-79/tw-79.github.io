@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
-<link rel="stylesheet" href="../style.css?v=9679e4c0">
+<link rel="stylesheet" href="../style.css?v=61a82d4e">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
-<link rel="stylesheet" href="trading.css?v=20261223-2">
-<link rel="stylesheet" href="alchemist.css?v=20261231-2">
+<link rel="stylesheet" href="trading.css?v=20261231-3">
+<link rel="stylesheet" href="alchemist.css?v=20261231-3">
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
@@ -42,16 +42,17 @@
   <fieldset class="screens">
     <legend>Explore Alchemist</legend>
     <div class="screen-picker">
-      <input type="radio" name="screen" id="home" checked><label for="home">Overview</label>
+      <input type="radio" name="screen" id="overview" checked><label for="overview">Overview</label>
       <input type="radio" name="screen" id="search"><label for="search">Search</label>
       <input type="radio" name="screen" id="architect"><label for="architect">Architect</label>
       <span>Fictional example · Confluence pages</span>
     </div>
-    <figure class="home">
+    <div class="stage">
+    <figure class="overview">
       <div class="example">
         <div class="exchange">
           <small>Ask · Backend engineer</small>
-          <h3>We’re adding custom cakes. What needs to change in Cart and Checkout to keep each cake’s icing message?</h3>
+          <h2>We’re adding custom cakes. What needs to change in Cart and Checkout to keep each cake’s icing message?</h2>
           <p>Cart currently combines items with the same product ID, so two chocolate cakes with different messages would end up on one line. Compare the cake options before merging items, then have Checkout copy each message to its order line.</p>
         </div>
         <div class="routes" role="img" aria-label="Cart groups items by product ID. Checkout omits cake options.">
@@ -63,8 +64,8 @@
     </figure>
     <figure class="search">
       <div class="example">
-        <div class="exchange"><small>Matched by meaning</small><h3>Order creation</h3><p>The order service creates one line for each item it receives. Checkout sends only the product ID and quantity. It <mark>leaves out item options</mark>.</p></div>
-        <div class="exchange"><small>Matched by keyword</small><h3>Cart items</h3><p>When Cart finds a <mark>matching product ID</mark>, it increases the quantity on the existing line.</p></div>
+        <div class="exchange"><small>Matched by meaning</small><h2>Order creation</h2><p>The order service creates one line for each item it receives. Checkout sends only the product ID and quantity. It <mark>leaves out item options</mark>.</p></div>
+        <div class="exchange"><small>Matched by keyword</small><h2>Cart items</h2><p>When Cart finds a <mark>matching product ID</mark>, it increases the quantity on the existing line.</p></div>
       </div>
       <figcaption>“Cart items” explains why the cakes merge. “Order creation” shows where the messages would still get lost even after a fix in Cart.</figcaption>
     </figure>
@@ -72,7 +73,7 @@
       <div class="example">
         <div class="exchange">
           <small>Architect · Proposed design</small>
-          <h3>Show how Checkout should handle two chocolate cakes with different messages.</h3>
+          <h2>Show how Checkout should handle two chocolate cakes with different messages.</h2>
           <p>Store the icing message on the cart item. Keep “Happy Birthday” and “Good Luck” on separate lines. When Checkout creates the order, send each message with its cake.</p>
         </div>
         <div class="routes" role="img" aria-label="Proposed checkout behavior. The Happy Birthday cake and the Good Luck cake each get their own order line.">
@@ -82,6 +83,7 @@
       </div>
       <figcaption>The dashed arrows show the proposed change. A test should check that the order contains both lines and that each cake keeps its message.</figcaption>
     </figure>
+    </div>
   </fieldset>
 
   <div class="details">
@@ -199,7 +201,7 @@
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-cols">
-      <div><h4>Projects</h4><ul>
+      <div><h2>Projects</h2><ul>
         <li><a href="trading-platform.html">Market Intelligence Platform</a></li>
         <li><a href="alchemist.html">Alchemist</a></li>
         <li><a href="sermon-search.html">Sermon Search</a></li>
@@ -207,7 +209,7 @@
         <li><a href="clauside.html">Clauside</a></li>
         <li><a href="qqq-regression.html">QQQ Return Regression</a></li>
       </ul></div>
-      <div><h4>Contact</h4><ul>
+      <div><h2>Contact</h2><ul>
         <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
         <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
         <li><a href="https://github.com/tw-79">GitHub</a></li>
@@ -274,8 +276,9 @@ flowchart TB
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js" defer></script>
 <script>
 document.addEventListener("DOMContentLoaded", async () => {
-  if (!window.mermaid) return;
   const figure = document.getElementById("architecture");
+  // Without the diagram, give back the space the stylesheet holds for it.
+  if (!window.mermaid) return figure.classList.add("no-diagram");
   const open = figure.querySelector(".arch-open");
   const viewer = figure.querySelector("dialog");
   const viewport = viewer.querySelector(".arch-scroll");
@@ -289,6 +292,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     open.insertAdjacentHTML("beforeend", result.svg);
   } catch (error) {
     console.error("Architecture diagram failed to render", error);
+    figure.classList.add("no-diagram");
     return;
   }
   const svg = open.querySelector("svg");

@@ -5,15 +5,28 @@
 }
 .rank-example figcaption { margin: 0; }
 .rank-example label { display: inline-flex; gap: .6rem; align-items: center; min-height: 44px; cursor: pointer; }
-.rank-example input { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; margin: 0; }
+.rank-example input { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; margin: 0; transition: transform .1s; }
+.rank-example input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.rank-example label:active input { transform: scale(.9); }
 .rank-example table { margin: .3rem 0 1rem; }
 .rank-example th, .rank-example td { padding: .5rem 0; text-align: center; letter-spacing: normal; font-variant-numeric: tabular-nums; }
-.rank-example th { text-transform: none; font: 600 .95rem var(--sans); }
+/* Same line height as the number cells, so a row's letter sits on the same line as its numbers. */
+.rank-example th { text-transform: none; font: 600 .95rem/1.6 var(--sans); }
+/* The row letter takes the row's colour, so the leading row is highlighted from edge to edge. */
+.rank-example tbody th { color: inherit; }
 .rank-example :is(th,td):first-child { text-align: left; }
 .rank-example :is(th,td):last-child { text-align: right; }
 .rank-example output { display: block; }
 .rank-example:has(:checked) tbody tr:last-child,
 .rank-example:not(:has(:checked)) tbody tr:first-child { color: var(--accent); font-weight: 600; }
+/* The two result sentences differ in length. Below these widths one of them needs an extra line,
+   so that line is reserved and the text under the example stays put when the box is ticked. */
+@media (max-width: 40.5rem) {
+  .rank-example output { min-height: 3.2em; }
+}
+@media (max-width: 20.8rem) {
+  .rank-example output { min-height: 4.8em; }
+}
 @media (max-width: 23rem) {
   .rank-example th, .rank-example td { font-size: .83rem; }
 }

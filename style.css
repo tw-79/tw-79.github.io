@@ -149,7 +149,7 @@ section > .sub { margin: 0 0 1.5rem; max-width: 43rem; color: var(--muted); }
   .pcard:has(a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 .plinks { display: flex; align-items: center; flex-wrap: wrap; gap: 0.1rem 0.9rem; margin: 0; font-size: 0.95rem; }
-.plinks a { padding-block: 0.5rem; font-weight: 600; color: var(--accent); }
+.plinks a { padding-block: 0.65rem; font-weight: 600; color: var(--accent); }
 .plinks a::before { content: "["; }
 .plinks a::after { content: "]"; }
 .plinks span { color: var(--muted); font: 0.76rem/2 var(--mono); }
@@ -181,7 +181,7 @@ section > .sub { margin: 0 0 1.5rem; max-width: 43rem; color: var(--muted); }
 /* footer */
 .site-foot { border-top: 1px solid var(--line); margin-top: 4rem; padding: 2rem 0 2.5rem; font-size: 0.92rem; }
 .foot-cols { display: grid; gap: 1.75rem; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
-.foot-cols h4 { font: 600 0.7rem/1.4 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.7rem; }
+.foot-cols h2 { font: 600 0.75rem/1.4 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.7rem; }
 .foot-cols ul { list-style: none; margin: 0; padding: 0; line-height: 2; }
 .foot-cols a { color: var(--text); }
 .foot-cols a:hover { color: var(--accent); text-decoration: none; }
@@ -196,15 +196,9 @@ section > .sub { margin: 0 0 1.5rem; max-width: 43rem; color: var(--muted); }
 /* motion */
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .page-head, .case-head { animation: rise 0.6s var(--ease) both; }
-/* Cards fade up once as they scroll into view. It is an animation, not a transition, so hovering a card afterwards stays quick. */
-.js .reveal { opacity: 0; }
-.js .reveal.in { opacity: 1; animation: rise 0.5s var(--ease) backwards; }
-.js .cards .reveal:nth-child(3n+2) { animation-delay: 0.06s; }
-.js .cards .reveal:nth-child(3n) { animation-delay: 0.12s; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .js .reveal { opacity: 1; transform: none; }
 }
 
 /* case study pages */
@@ -214,16 +208,19 @@ section > .sub { margin: 0 0 1.5rem; max-width: 43rem; color: var(--muted); }
 .case-head .lede { font-size: 1.2rem; margin: 0 0 1.25rem; }
 .case-head .plinks { margin-top: 0.4rem; }
 .case section { padding: 2.4rem 0 0; }
-.case h2 { font: italic 600 clamp(1.35rem, 6vw, 1.55rem)/1.25 var(--serif); color: var(--strong); margin: 0 0 0.7rem; }
+.case h2 { font: italic 600 clamp(1.35rem, 6vw, 1.55rem)/1.25 var(--serif); color: var(--strong); margin: 0 0 0.7rem; text-wrap: balance; }
 .case h3 { font-size: 1.1rem; color: var(--strong); margin: 1.4rem 0 0.4rem; }
-.crumb { font: 0.8rem/1 var(--mono); color: var(--muted); }
+/* The padding makes the small back link a finger-sized target; the negative margin keeps its position. */
+.crumb { display: inline-block; padding-block: 1rem; margin-block: -1rem; font: 0.8rem/1 var(--mono); color: var(--muted); }
 .crumb:hover { color: var(--accent); text-decoration: none; }
-.stack { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; list-style: none; margin: 0 0 0.25rem; padding: 0; }
-.stack li { font: 0.74rem/1.5 var(--mono); padding: 0.1rem 0.5rem; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--muted); }
-.facts { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.25rem 0; padding: 0; list-style: none; }
-.facts li { flex: 1 1 8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 0.7rem 0.85rem; font-size: 0.9rem; color: var(--muted); line-height: 1.4; }
+/* Tags flow as balanced lines, so the last one is never left alone on a row. */
+.stack { display: block; text-wrap: balance; list-style: none; margin: 0 0 0.25rem; padding: 0; }
+.stack li { display: inline-block; margin: 0 0.15rem 0.3rem 0; font: 0.75rem/1.5 var(--mono); padding: 0.1rem 0.5rem; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--muted); }
+/* Fact boxes sit on a grid so every box has the same width and every row the same height. */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); grid-auto-rows: 1fr; gap: 0.75rem; margin: 1.25rem 0; padding: 0; list-style: none; }
+.facts li { text-wrap: balance; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 0.7rem 0.85rem; font-size: 0.9rem; color: var(--muted); line-height: 1.4; }
 /* Keep six metrics in two even rows on wider screens. */
-.facts:has(li:nth-child(6)) li { flex-basis: max(8rem, 30%); }
+.facts:has(li:nth-child(6)) { grid-template-columns: repeat(auto-fit, minmax(max(8rem, 30%), 1fr)); }
 .facts b { display: block; font: 600 1rem/1.5 var(--mono); margin-bottom: 0.25rem; color: var(--accent); }
 .note { border-left: 3px solid var(--accent); background: var(--panel); padding: 0.7rem 0.95rem; font-size: 0.93rem; color: var(--muted); margin: 1.25rem 0; }
 .flow { display: flex; flex-direction: column; margin: 1.25rem 0; padding: 0; list-style: none; counter-reset: step; }
@@ -234,7 +231,7 @@ section > .sub { margin: 0 0 1.5rem; max-width: 43rem; color: var(--muted); }
 .flow li:not(:last-child)::after { content: "↓"; position: absolute; left: 1.15rem; bottom: -1.45rem; color: var(--muted); }
 table { width: 100%; border-collapse: collapse; font-size: 0.95rem; margin: 1.25rem 0; }
 th, td { text-align: left; padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font: 500 0.7rem/1.5 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+th { font: 500 0.75rem/1.5 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 td:first-child { font-weight: 700; color: var(--strong); }
 .scroll { overflow-x: auto; overflow-wrap: normal; }
 figure { margin: 1.5rem 0; }

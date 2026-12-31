@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
-<link rel="stylesheet" href="style.css?v=9679e4c0">
+<link rel="stylesheet" href="style.css?v=61a82d4e">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 </head>
 <body id="top">
@@ -51,46 +51,46 @@
     <h2 class="sec-title">Projects <small>6</small></h2>
     <div class="cards">
 
-    <article class="pcard reveal">
-      <figure class="shot"><img src="assets/card-trading.webp" width="960" height="600" alt="Dashboard with a daily plan that says Hold, a fear index gauge and a chart of dark-pool money flow" decoding="async"><figcaption>Simulated data</figcaption></figure>
+    <article class="pcard">
+      <figure class="shot"><img src="assets/card-trading.webp" width="960" height="600" alt="Dashboard with a daily plan that says Hold, a fear index gauge and a chart of dark-pool money flow" decoding="async"></figure>
       <h3><a href="projects/trading-platform.html">Market Intelligence Platform</a></h3>
       <p class="desc">I run six market scanners in a Python subprocess on my Mac mini. FastAPI keeps the dashboard responsive while they work. I use it every trading day.</p>
-      <p class="meta"><span>Python&nbsp;· FastAPI&nbsp;· SQLite&nbsp;· JavaScript&nbsp;· Claude&nbsp;API</span><span>112&nbsp;API&nbsp;routes&nbsp;· 88&nbsp;tickers&nbsp;· ~41,000&nbsp;ticker-days</span></p>
+      <p class="meta"><span>Python&nbsp;· FastAPI&nbsp;· SQLite&nbsp;· LLM&nbsp;tool&nbsp;calling&nbsp;(Claude&nbsp;API)&nbsp;· Backtesting</span><span>112&nbsp;API&nbsp;routes&nbsp;· 88&nbsp;tickers&nbsp;· ~41,000&nbsp;ticker-days</span></p>
     </article>
 
-    <article class="pcard reveal">
-      <figure class="shot"><img src="assets/card-alchemist.webp" width="960" height="600" alt="A backend engineer’s question about custom cakes above a diagram linking Cart to product ID and Checkout to cake options" decoding="async"><figcaption>Fictional example</figcaption></figure>
+    <article class="pcard">
+      <figure class="shot"><img src="assets/card-alchemist.webp" width="960" height="600" alt="A backend engineer’s question about custom cakes above a diagram linking Cart to product ID and Checkout to cake options" decoding="async"></figure>
       <h3><a href="projects/alchemist.html">Alchemist</a></h3>
       <p class="desc">I built hybrid search for a grocery retailer’s internal AI assistant. Engineers can ask which backend services a feature would affect and check the answer against the original Confluence pages.</p>
-      <p class="meta"><span>Python&nbsp;· React&nbsp;· SQLite&nbsp;FTS5&nbsp;· Ollama</span><span>Internship&nbsp;· One&nbsp;of&nbsp;three&nbsp;engineers</span></p>
+      <p class="meta"><span>RAG&nbsp;· Local&nbsp;LLMs&nbsp;(Ollama)&nbsp;· Embeddings&nbsp;· BM25&nbsp;+&nbsp;vector&nbsp;search&nbsp;· Knowledge&nbsp;graph</span><span>Internship&nbsp;· One&nbsp;of&nbsp;three&nbsp;engineers</span></p>
     </article>
 
-    <article class="pcard reveal">
-      <figure class="shot"><img src="assets/card-sermon.webp" width="960" height="600" alt="Sermon Search answering a question about prayer and patience with two cited sermons and their timestamps" decoding="async"><figcaption>Fictional examples</figcaption></figure>
+    <article class="pcard">
+      <figure class="shot"><img src="assets/card-sermon.webp" width="960" height="600" alt="Sermon Search answering a question about prayer and patience with two cited sermons and their timestamps" decoding="async"></figure>
       <h3><a href="projects/sermon-search.html">Sermon Search</a></h3>
       <p class="desc">I built a multilingual RAG system that searches Chinese sermons by keyword and meaning. Readers can ask in English and jump from a citation to the recording.</p>
-      <p class="meta"><span>SQLite&nbsp;FTS5&nbsp;· E5&nbsp;embeddings&nbsp;· RRF&nbsp;· Claude&nbsp;API</span><span>491&nbsp;videos&nbsp;· 33,192&nbsp;passages</span></p>
+      <p class="meta"><span>RAG&nbsp;· Local&nbsp;embeddings&nbsp;(E5)&nbsp;· Hybrid&nbsp;search&nbsp;(FTS5&nbsp;+&nbsp;RRF)&nbsp;· LLM&nbsp;tool&nbsp;calling&nbsp;(Claude&nbsp;API)&nbsp;· Whisper&nbsp;transcription</span><span>491&nbsp;videos&nbsp;· 33,192&nbsp;passages</span></p>
     </article>
 
-    <article class="pcard reveal">
-      <figure class="shot"><img src="assets/card-runbeacon.webp" width="960" height="600" alt="Running dashboard with one run’s distance, time and pace per mile beside recent training load" loading="lazy" decoding="async"><figcaption>Invented runner</figcaption></figure>
+    <article class="pcard">
+      <figure class="shot"><img src="assets/card-runbeacon.webp" width="960" height="600" alt="Running dashboard with one run’s distance, time and pace per mile beside recent training load" decoding="async"></figure>
       <h3><a href="projects/runbeacon.html">RunBeacon</a></h3>
       <p class="desc">I built an Apple Watch app that streams a runner’s location and heart rate to a dashboard I host. During a half marathon it delivered 873 uploads over cellular, with no phone on the runner.</p>
-      <p class="meta"><span>Swift&nbsp;· HealthKit&nbsp;· FastAPI&nbsp;· SQLite&nbsp;· Server-Sent&nbsp;Events</span><span>873&nbsp;uploads&nbsp;· 155&nbsp;minutes&nbsp;· try&nbsp;the&nbsp;simulated&nbsp;run</span></p>
+      <p class="meta"><span>watchOS&nbsp;(Swift)&nbsp;· HealthKit&nbsp;· Core&nbsp;Location&nbsp;· FastAPI&nbsp;· SQLite&nbsp;WAL&nbsp;· Server-Sent&nbsp;Events</span><span>873&nbsp;uploads&nbsp;· 155&nbsp;minutes&nbsp;· 85&nbsp;automated&nbsp;checks</span></p>
     </article>
 
-    <article class="pcard reveal">
-      <figure class="shot"><img src="assets/card-clauside.webp" width="960" height="600" alt="A report about library hours open beside the Clauside sidebar, which answers with a table of visits per branch" loading="lazy" decoding="async"><figcaption>Fictional report</figcaption></figure>
+    <article class="pcard">
+      <figure class="shot"><img src="assets/card-clauside.webp" width="960" height="600" alt="A report about library hours open beside the Clauside sidebar, which answers with a table of visits per branch" decoding="async"></figure>
       <h3><a href="projects/clauside.html">Clauside</a></h3>
       <p class="desc">I built a Firefox and Chrome sidebar so I can ask Claude or GPT about a page or PDF while I read it. The browser sends each question directly to the provider I choose.</p>
-      <p class="meta"><span>JavaScript&nbsp;· Swift&nbsp;· Manifest&nbsp;V3</span><span>Anthropic&nbsp;Messages&nbsp;API&nbsp;· OpenAI&nbsp;Responses&nbsp;API</span></p>
+      <p class="meta"><span>WebExtensions&nbsp;(Manifest&nbsp;V3)&nbsp;· Streaming&nbsp;LLM&nbsp;responses&nbsp;(SSE)&nbsp;· Native&nbsp;messaging&nbsp;(Swift)</span><span>Anthropic&nbsp;Messages&nbsp;API&nbsp;· OpenAI&nbsp;Responses&nbsp;API</span></p>
     </article>
 
-    <article class="pcard reveal">
-      <figure class="shot"><img src="assets/card-qqq.webp" width="960" height="600" alt="Scatter plot of QQQ’s daily return against the next trading day’s return with a slightly falling fitted line" loading="lazy" decoding="async"><figcaption>QQQ · 2020–2025</figcaption></figure>
+    <article class="pcard">
+      <figure class="shot"><img src="assets/card-qqq.webp" width="960" height="600" alt="Scatter plot of QQQ’s daily return against the next trading day’s return with a slightly falling fitted line" decoding="async"></figure>
       <h3><a href="projects/qqq-regression.html">QQQ Return Regression</a></h3>
       <p class="desc">I compared two models of QQQ’s next-day return. One input explained 2.0% of the variation and four explained 2.1%. I kept the simpler model and checked how much one unusual pair of days mattered.</p>
-      <p class="meta"><span>Python&nbsp;· pandas&nbsp;· statsmodels&nbsp;· SciPy</span><span>1,496&nbsp;pairs&nbsp;of&nbsp;trading&nbsp;days&nbsp;· 2020–&#8288;2025</span></p>
+      <p class="meta"><span>OLS&nbsp;regression&nbsp;· Partial&nbsp;F&#8209;test&nbsp;· VIF&nbsp;· Cook’s&nbsp;distance&nbsp;· Python&nbsp;(statsmodels)</span><span>1,496&nbsp;pairs&nbsp;of&nbsp;trading&nbsp;days&nbsp;· 2020–&#8288;2025</span></p>
     </article>
 
     </div>
@@ -101,7 +101,7 @@
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-cols">
-      <div><h4>Projects</h4><ul>
+      <div><h2>Projects</h2><ul>
         <li><a href="projects/trading-platform.html">Market Intelligence Platform</a></li>
         <li><a href="projects/alchemist.html">Alchemist</a></li>
         <li><a href="projects/sermon-search.html">Sermon Search</a></li>
@@ -109,7 +109,7 @@
         <li><a href="projects/clauside.html">Clauside</a></li>
         <li><a href="projects/qqq-regression.html">QQQ Return Regression</a></li>
       </ul></div>
-      <div><h4>Contact</h4><ul>
+      <div><h2>Contact</h2><ul>
         <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
         <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
         <li><a href="https://github.com/tw-79">GitHub</a></li>

@@ -21,3 +21,16 @@
     border-radius: 0;
   }
 }
+
+/* Two tabs sit together on the left on a phone; the shared rule spreads them to opposite edges. */
+@media (max-width: 42rem) {
+  .clauside .screen-picker { justify-content: flex-start; gap: 0 1.5rem; }
+}
+
+/* Three figure boxes do not fit side by side below about 456px, where the third used to drop onto
+   a row of its own. List them as three equal rows, with the numbers lined up in one column. */
+@media (max-width: 28.5rem) {
+  .clauside .facts { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 0.5rem; }
+  .clauside .facts li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); align-items: baseline; }
+  .clauside .facts b { margin: 0; }
+}

@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
-<link rel="stylesheet" href="../style.css?v=9679e4c0">
+<link rel="stylesheet" href="../style.css?v=61a82d4e">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
-<link rel="stylesheet" href="trading.css?v=20261223-2">
-<link rel="stylesheet" href="qqq.css?v=20261231-2">
+<link rel="stylesheet" href="trading.css?v=20261231-3">
+<link rel="stylesheet" href="qqq.css?v=20261231-3">
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
@@ -1147,7 +1147,7 @@ plt.show()</code></pre>
 1       5d_return  1.224845
 2  10d_volatility  1.018446
 3      vol_change  1.066839</pre>
-<figure class="saved-plots"><img src="../assets/qqq-diagnostics.png" width="1189" height="990" loading="lazy" alt="Original plots of raw residual quantiles, residuals against fitted values, leverage and Cook’s distance. The largest influence spike is near the start of the sample."><figcaption>The four plots from the notebook. The top left compares raw returns left over after fitting the model with standard normal quantiles. The two axes use different scales.</figcaption></figure>
+<figure class="saved-plots"><img src="../assets/qqq-diagnostics-1189.webp" width="1189" height="990" fetchpriority="low" decoding="async" alt="Original plots of raw residual quantiles, residuals against fitted values, leverage and Cook’s distance. The largest influence spike is near the start of the sample."><figcaption>The four plots from the notebook. The top left compares raw returns left over after fitting the model with standard normal quantiles. The two axes use different scales.</figcaption></figure>
 </details>
     </div>
   </section>
@@ -1157,7 +1157,7 @@ plt.show()</code></pre>
     <p>Cook’s distance measures how much each pair influences the fit. The notebook flagged one unusually large spike. In a follow-up, I traced it to a gain of 8.47% on 2020-03-13 and a loss of 11.98% on 2020-03-16.</p>
     <p>I kept the original series intact and left out just that pair. The slope moved from −0.1403 to −0.1160. The direction held, but the share of variation explained fell from 2.0% to 1.4%. <a href="#pairs">Compare the two lines</a>.</p>
     <details><summary>View Python follow-up · omit one pair</summary>
-<pre><code># Continue after notebook cell 5. Keep the original rows intact.
+<pre tabindex="0" aria-label="Python"><code># Continue after notebook cell 5. Keep the original rows intact.
 i = cooks_d.argmax()
 keep = np.arange(len(y)) != i
 refit = sm.OLS(y.iloc[keep], X_reduced.iloc[keep]).fit()
@@ -1350,7 +1350,7 @@ print(refit.params['1d_return'], refit.rsquared)</code></pre>
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-cols">
-      <div><h4>Projects</h4><ul>
+      <div><h2>Projects</h2><ul>
         <li><a href="trading-platform.html">Market Intelligence Platform</a></li>
         <li><a href="alchemist.html">Alchemist</a></li>
         <li><a href="sermon-search.html">Sermon Search</a></li>
@@ -1358,7 +1358,7 @@ print(refit.params['1d_return'], refit.rsquared)</code></pre>
         <li><a href="clauside.html">Clauside</a></li>
         <li><a href="qqq-regression.html">QQQ Return Regression</a></li>
       </ul></div>
-      <div><h4>Contact</h4><ul>
+      <div><h2>Contact</h2><ul>
         <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
         <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
         <li><a href="https://github.com/tw-79">GitHub</a></li>

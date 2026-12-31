@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
-<link rel="stylesheet" href="../style.css?v=9679e4c0">
+<link rel="stylesheet" href="../style.css?v=61a82d4e">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
-<link rel="stylesheet" href="trading.css?v=20261223-2">
-<link rel="stylesheet" href="runbeacon.css?v=20261231">
+<link rel="stylesheet" href="trading.css?v=20261231-3">
+<link rel="stylesheet" href="runbeacon.css?v=20261231-3">
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
@@ -37,7 +37,7 @@
   <div class="case-head">
     <a class="crumb" href="../#projects">← all projects</a>
     <h1>RunBeacon</h1>
-    <p class="lede">I built an Apple Watch app that streams location and heart rate from a runner I coach to a dashboard on my own server. On 2026-10-04 it streamed a half marathon for 155 minutes over the watch’s cellular connection, with no phone on the runner.</p>
+    <p class="lede">I built an Apple Watch app that streams location and heart rate from a runner I coach to a dashboard on my own server. On <span class="nb">2026-10-04</span> it streamed a half marathon for 155 minutes over the watch’s cellular connection, with no phone on the runner.</p>
   </div>
 
   <fieldset class="screens" id="screens">
@@ -51,23 +51,23 @@
       <span>English copy · Invented runner</span>
     </div>
     <figure class="home">
-      <img src="../assets/runbeacon-overview.webp" width="2880" height="1800" alt="One long run with pace per mile, heart rate and elevation, beside weekly mileage, training load and a pace trend at a fixed heart rate" fetchpriority="high">
+      <img src="../assets/runbeacon-overview-2100.webp" width="2100" height="1313" alt="One long run with pace per mile, heart rate and elevation, beside weekly mileage, training load and a pace trend at a fixed heart rate" fetchpriority="high">
       <figcaption>One run beside recent training load and the fitness trend. Code writes the summary under the charts.</figcaption>
     </figure>
     <figure class="live">
-      <img src="../assets/runbeacon-live.webp" width="2880" height="1800" alt="Live page with the route so far, six mile splits, six current numbers and charts of heart rate and pace" loading="lazy">
+      <img src="../assets/runbeacon-live-2100.webp" width="2100" height="1313" alt="Live page with the route so far, six mile splits, six current numbers and charts of heart rate and pace" fetchpriority="low" decoding="async">
       <figcaption>The live page during a replay of an invented half marathon. The red dot is the newest position received.</figcaption>
     </figure>
     <figure class="flow-chart">
-      <img src="../assets/runbeacon-splits.webp" width="2880" height="1800" alt="A table of twelve mile splits with pace, heart rate, climb and an efficiency bar for each mile" loading="lazy">
+      <img src="../assets/runbeacon-splits-2100.webp" width="2100" height="1313" alt="A table of twelve mile splits with pace, heart rate, climb and an efficiency bar for each mile" fetchpriority="low" decoding="async">
       <figcaption>Each mile with its pace, heart rate, climb and efficiency.</figcaption>
     </figure>
     <figure class="scan">
-      <img src="../assets/runbeacon-history.webp" width="2880" height="1800" alt="Five stacked charts on one date axis: average pace, average heart rate, pace at heart rate 150, training load and distance" loading="lazy">
+      <img src="../assets/runbeacon-history-2100.webp" width="2100" height="1313" alt="Five stacked charts on one date axis: average pace, average heart rate, pace at heart rate 150, training load and distance" fetchpriority="low" decoding="async">
       <figcaption>Five measures on one date axis, one dot or bar per run.</figcaption>
     </figure>
     <figure class="run-view">
-      <img src="../assets/runbeacon-route.webp" width="2880" height="1800" alt="A closed running route drawn on a grid with a marker at each mile" loading="lazy">
+      <img src="../assets/runbeacon-route-2100.webp" width="2100" height="1313" alt="A closed running route drawn on a grid with a marker at each mile" fetchpriority="low" decoding="async">
       <figcaption>The GPS path on a plain grid, with a marker at each mile.</figcaption>
     </figure>
   </fieldset>
@@ -75,7 +75,7 @@
   <div class="details">
     <ul class="facts">
       <li><b>873</b>uploads accepted during the race</li>
-      <li><b>155 min</b>streamed on 2026-10-04</li>
+      <li><b>155 min</b>streamed on <span class="nb">2026-10-04</span></li>
       <li><b>9,325</b>seconds with a stored location</li>
       <li><b>75 s</b>longest wait between uploads</li>
       <li><b>4</b>POST paths open to the internet</li>
@@ -179,7 +179,7 @@
   <section>
     <h2>Uploading through signal gaps</h2>
     <figure class="rb-fig">
-      <p class="rb-label">872 waits between uploads · race stream, 2026-10-04 · real upload log</p>
+      <p class="rb-label">872 waits between uploads · race stream, <span class="nb">2026-10-04</span> · real upload log</p>
       <div class="rb-waffle" data-cells="865,5,1,1" role="img" aria-label="872 squares, one per wait between uploads. 865 are 15 seconds or less, 5 are between 15 and 30 seconds, one is 35 seconds and one is 75 seconds."></div>
       <ul class="rb-key">
         <li class="w0"><b>865</b> 15 s or less</li>
@@ -253,7 +253,7 @@
       <li class="eta"><b>Projected finish</b><span>after the first mile, at the average pace so far</span></li>
     </ul>
     </div>
-    <figure class="phone"><img src="../assets/runbeacon-live-phone.webp" width="780" height="1688" alt="The live page on a phone: a summary sentence, a status line and six numbers for an invented runner." loading="lazy"><figcaption>A replay of an invented half marathon, on a phone.</figcaption></figure>
+    <figure class="phone"><img src="../assets/runbeacon-live-phone.webp" width="780" height="1688" alt="The live page on a phone: a summary sentence, a status line and six numbers for an invented runner." loading="lazy" decoding="async"><figcaption>A replay of an invented half marathon, on a phone.</figcaption></figure>
   </section>
 
   <section>
@@ -302,8 +302,8 @@ def cum_gps_distance(t, lat, lon):
     <h2>Is the runner getting fitter?</h2>
     <p class="rb-label">English copy · Invented runner</p>
     <div class="rb-pair">
-      <figure><img src="../assets/runbeacon-trend.webp" width="606" height="567" alt="A scatter of runs with pace at heart rate 150 on the vertical axis, a smoothed line and a dashed trend rising over three months" loading="lazy"><figcaption>Pace at one heart rate, a dot per run, with the fitted trend.</figcaption></figure>
-      <figure><img src="../assets/runbeacon-zones.webp" width="606" height="567" alt="Five overlapping circles showing the share of time in each heart-rate zone: 2% very easy, 71% easy, 14% moderate, 13% hard, 1% very hard" loading="lazy"><figcaption>Share of the last four weeks spent in each of five heart-rate zones.</figcaption></figure>
+      <figure><img src="../assets/runbeacon-trend.webp" width="606" height="567" alt="A scatter of runs with pace at heart rate 150 on the vertical axis, a smoothed line and a dashed trend rising over three months" loading="lazy" decoding="async"><figcaption>Pace at one heart rate, a dot per run, with the fitted trend.</figcaption></figure>
+      <figure><img src="../assets/runbeacon-zones.webp" width="606" height="567" alt="Five overlapping circles showing the share of time in each heart-rate zone: 2% very easy, 71% easy, 14% moderate, 13% hard, 1% very hard" loading="lazy" decoding="async"><figcaption>Share of the last four weeks spent in each of five heart-rate zones.</figcaption></figure>
     </div>
     <p>A slower pace on an easy day doesn’t mean lost fitness, so I compare runs at the same heart rate.</p>
     <details><summary>How the metrics are computed</summary>
@@ -324,7 +324,7 @@ def cum_gps_distance(t, lat, lon):
         <li><span>A body over 20 MB</span><b>413</b></li>
         <li><span>Over 120 wrong-key requests a minute from one address</span><b>429</b></li>
       </ul>
-      <figcaption>I checked the first three from outside my network on 2026-10-03.</figcaption>
+      <figcaption>I checked the first three from outside my network on <span class="nb">2026-10-03.</span></figcaption>
     </figure>
     <p>Tailscale Funnel gives one port a public HTTPS address, and only the ingest service listens behind it. The dashboard has no public address.</p>
     <details><summary>Keys and limits</summary>
@@ -357,7 +357,7 @@ def cum_gps_distance(t, lat, lon):
       <div>
         <h3>Checked</h3>
         <ul>
-          <li>85 automated checks, passed on 2026-12-29</li>
+          <li>85 automated checks, passed on <span class="nb">2026-12-29</span></li>
           <li>A stored run replayed through the watch’s HTTP path at 10 times real speed</li>
           <li>A 7-minute indoor test the evening before the race: 407 samples, no wait over 15 seconds</li>
           <li>An invented runner with 16 weeks of training, for the tests and these screenshots</li>
@@ -380,7 +380,7 @@ def cum_gps_distance(t, lat, lon):
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-cols">
-      <div><h4>Projects</h4><ul>
+      <div><h2>Projects</h2><ul>
         <li><a href="trading-platform.html">Market Intelligence Platform</a></li>
         <li><a href="alchemist.html">Alchemist</a></li>
         <li><a href="sermon-search.html">Sermon Search</a></li>
@@ -388,7 +388,7 @@ def cum_gps_distance(t, lat, lon):
         <li><a href="clauside.html">Clauside</a></li>
         <li><a href="qqq-regression.html">QQQ Return Regression</a></li>
       </ul></div>
-      <div><h4>Contact</h4><ul>
+      <div><h2>Contact</h2><ul>
         <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
         <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
         <li><a href="https://github.com/tw-79">GitHub</a></li>
