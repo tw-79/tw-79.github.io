@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thomas Wang · Full-stack software engineer</title>
-<meta name="description" content="Projects by Thomas Wang, full-stack software engineer: an enterprise AI assistant, a self-hosted market data platform, a sermon search engine, a browser AI sidebar and a live run tracker for Apple Watch, each with context and a case study.">
+<meta name="description" content="Projects by Thomas Wang, full-stack software engineer: an enterprise AI assistant, a self-hosted market data platform, a sermon search engine, a browser AI sidebar, an Apple Watch run tracker and a study of QQQ returns.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
@@ -87,12 +87,11 @@
       <p class="meta">Swift · HealthKit · FastAPI · SQLite · Server-Sent Events<br>873 uploads · 155 minutes · try the simulated run</p>
     </a>
 
-    <article class="pcard reveal">
-      <h3><a href="https://tw-79.github.io/QQQ-regression">QQQ Return Regression</a></h3>
-      <p class="desc">Modeled 5 years of QQQ daily returns with OLS regression and found a statistically significant mean-reversion effect (p &lt; 0.001), validated with ANOVA, a partial F-test and residual diagnostics.</p>
-      <p class="meta">Python · statsmodels</p>
-      <p class="plinks"><a href="https://tw-79.github.io/QQQ-regression">Case study</a></p>
-    </article>
+    <a class="pcard reveal" href="projects/qqq-regression.html" style="color:inherit;text-decoration:none">
+      <h3 style="color:var(--link)">QQQ Return Regression</h3>
+      <p class="desc">I compared two models of QQQ’s next-day return. One input explained 2.0% of the variation and four explained 2.1%. I kept the simpler model and checked how much one unusual pair of days mattered.</p>
+      <p class="meta">Python · pandas · statsmodels · SciPy<br>1,496 pairs of trading days · 2020–2025</p>
+    </a>
 
     </div>
   </section>
@@ -108,6 +107,7 @@
         <li><a href="projects/sermon-search.html">Sermon Search</a></li>
         <li><a href="projects/clauside.html">Clauside</a></li>
         <li><a href="projects/runbeacon.html">RunBeacon</a></li>
+        <li><a href="projects/qqq-regression.html">QQQ Return Regression</a></li>
       </ul></div>
       <div><h4>Contact</h4><ul>
         <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
