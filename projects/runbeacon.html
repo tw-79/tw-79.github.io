@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunBeacon · Thomas Wang</title>
+<meta name="description" content="How Thomas Wang built an Apple Watch app in Swift that streams a runner's location and heart rate to a self-hosted FastAPI dashboard with SQLite and Server-Sent Events.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
+<link rel="stylesheet" href="../style.css?v=9d4ce181">
+<script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="trading.css?v=20261223-2">
+<link rel="stylesheet" href="runbeacon.css?v=20261231">
+</head>
+<body id="top">
+
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="name" href="../">Thomas Wang</a>
+    <ul class="links">
+      <li><a class="on" href="../#projects">Projects</a></li>
+      <li><a href="https://github.com/tw-79">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+      <li><a href="mailto:twan92537@gmail.com">Email</a></li>
+      <li class="sep"><button class="theme-btn" type="button" aria-label="Switch between light and dark theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button></li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap case trading runbeacon">
+
+  <div class="case-head">
+    <a class="crumb" href="../#projects">← all projects</a>
+    <h1>RunBeacon</h1>
+    <p class="lede">I built an Apple Watch app that streams location and heart rate from a runner I coach to a dashboard on my own server. On 2026-10-04 it streamed a half marathon for 155 minutes over the watch’s cellular connection, with no phone on the runner.</p>
+  </div>
+
+  <fieldset class="screens" id="screens">
+    <legend>Explore the dashboard</legend>
+    <div class="screen-picker">
+      <input type="radio" name="screen" id="home" checked><label for="home">Overview</label>
+      <input type="radio" name="screen" id="live"><label for="live">Live page</label>
+      <input type="radio" name="screen" id="flow"><label for="flow">Mile splits</label>
+      <input type="radio" name="screen" id="scan"><label for="scan">Run history</label>
+      <input type="radio" name="screen" id="run"><label for="run">Route</label>
+      <span>English copy · Invented runner</span>
+    </div>
+    <figure class="home">
+      <img src="../assets/runbeacon-overview.webp" width="2880" height="1800" alt="One long run with pace per mile, heart rate and elevation, beside weekly mileage, training load and a pace trend at a fixed heart rate" fetchpriority="high">
+      <figcaption>One run beside recent training load and the fitness trend. Code writes the summary under the charts.</figcaption>
+    </figure>
+    <figure class="live">
+      <img src="../assets/runbeacon-live.webp" width="2880" height="1800" alt="Live page with the route so far, six mile splits, six current numbers and charts of heart rate and pace" loading="lazy">
+      <figcaption>The live page during a replay of an invented half marathon. The red dot is the newest position received.</figcaption>
+    </figure>
+    <figure class="flow-chart">
+      <img src="../assets/runbeacon-splits.webp" width="2880" height="1800" alt="A table of twelve mile splits with pace, heart rate, climb and an efficiency bar for each mile" loading="lazy">
+      <figcaption>Each mile with its pace, heart rate, climb and efficiency.</figcaption>
+    </figure>
+    <figure class="scan">
+      <img src="../assets/runbeacon-history.webp" width="2880" height="1800" alt="Five stacked charts on one date axis: average pace, average heart rate, pace at heart rate 150, training load and distance" loading="lazy">
+      <figcaption>Five measures on one date axis, one dot or bar per run.</figcaption>
+    </figure>
+    <figure class="run-view">
+      <img src="../assets/runbeacon-route.webp" width="2880" height="1800" alt="A closed running route drawn on a grid with a marker at each mile" loading="lazy">
+      <figcaption>The GPS path on a plain grid, with a marker at each mile.</figcaption>
+    </figure>
+  </fieldset>
+
+  <div class="details">
+    <ul class="facts">
+      <li><b>873</b>uploads accepted during the race</li>
+      <li><b>155 min</b>streamed on 2026-10-04</li>
+      <li><b>9,325</b>seconds with a stored location</li>
+      <li><b>75 s</b>longest wait between uploads</li>
+      <li><b>4</b>POST paths open to the internet</li>
+      <li><b>85</b>checks in the test script</li>
+    </ul>
+    <h2>Try a simulated run</h2>
+    <p>Press start, then drop the signal. The run is invented and the timings are the real system’s.</p>
+  </div>
+
+  <figure class="live-demo" id="live-demo" data-state="idle">
+    <div class="ld-bar">
+      <button type="button" class="ld-play">Start the run</button>
+      <button type="button" class="ld-drop" disabled>Drop the signal for 2 minutes</button>
+      <label>Speed <select class="ld-speed" aria-label="Playback speed"><option value="30">30×</option><option value="60" selected>60×</option><option value="120">120×</option></select></label>
+      <span>Simulated run · Invented data</span>
+    </div>
+    <div class="ld-body">
+      <div class="ld-panel ld-device">
+        <h3>Watch · simulated</h3>
+        <div class="ld-face">
+          <p class="ld-whr"><b>--</b><small>bpm</small></p>
+          <p class="ld-wrow"><span class="ld-wtime">0:00</span><span class="ld-wdist">0.00 km</span></p>
+          <p class="ld-wsent">Nothing sent yet</p>
+          <p class="ld-wpend"></p>
+        </div>
+        <h3>Uploads</h3>
+        <pre class="ld-log" aria-label="Most recent uploads"></pre>
+      </div>
+      <div class="ld-panel ld-page">
+        <h3>Live page</h3>
+        <div class="ld-status"><output class="ld-state" aria-live="polite">Not started</output></div>
+        <dl class="ld-nums">
+          <div><dt>Heart rate</dt><dd><b class="ld-hr">—</b><em class="ld-zone">bpm</em></dd></div>
+          <div><dt>Pace now</dt><dd><b class="ld-pace">—</b><em>per mile, last minute</em></dd></div>
+          <div><dt>Distance</dt><dd><b class="ld-dist">—</b><em class="ld-avgpace">miles</em></dd></div>
+          <div><dt>Time</dt><dd><b class="ld-time">—</b><em class="ld-age">elapsed</em></dd></div>
+          <div><dt>Avg heart rate</dt><dd><b class="ld-avghr">—</b><em>bpm</em></dd></div>
+          <div><dt>Projected finish</dt><dd><b class="ld-eta">—</b><em class="ld-etanote">after the first mile</em></dd></div>
+        </dl>
+      </div>
+      <div class="ld-panel ld-route">
+        <h3>Route and miles</h3>
+        <svg viewBox="0 0 300 220" role="img" aria-label="Route received so far, with a dot at the runner’s latest position">
+          <path class="ld-path" d=""/>
+          <g class="ld-marks"></g>
+          <circle class="ld-startdot" cx="0" cy="0" r="4"/>
+          <circle class="ld-dot" cx="0" cy="0" r="5"/>
+        </svg>
+        <ol class="ld-miles"></ol>
+      </div>
+      <div class="ld-charts">
+        <div class="ld-panel"><h3>Heart rate</h3><svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="63.5" x2="300" y2="63.5"/><path class="ld-hrline" d=""/></svg></div>
+        <div class="ld-panel"><h3>Pace · faster is higher</h3><svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="63.5" x2="300" y2="63.5"/><path class="ld-paceline" d=""/></svg></div>
+      </div>
+    </div>
+    <figcaption>With the signal down the watch keeps its samples, and the page reads “Signal lost” after 90 seconds. The next upload that gets through carries all of them.</figcaption>
+  </figure>
+
+  <div class="details">
+    <h2>System architecture</h2>
+    <p>watchOS lets any app make HTTPS requests but reserves WebSockets for a few cases such as audio streaming, so the watch posts a batch every 10 seconds. Only the ingest service can be reached from the internet.</p>
+  </div>
+
+  <figure class="arch" id="architecture">
+    <button class="arch-open" type="button" aria-haspopup="dialog" hidden>
+      <span>Enlarge diagram <span aria-hidden="true">↗</span></span>
+    </button>
+    <p class="arch-fallback">The diagram hasn’t loaded. The steps below describe how the system works.</p>
+    <dialog class="arch-view" aria-label="System architecture">
+      <form method="dialog">
+        <strong>System architecture</strong>
+        <select aria-label="Jump to a component"><option value="">Jump to</option></select>
+        <button type="button" class="zoom-out" aria-label="Zoom out">−</button>
+        <output aria-label="Zoom level"></output>
+        <button type="button" class="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" class="fit">Fit</button>
+        <button type="submit" autofocus>Close</button>
+      </form>
+      <div class="arch-scroll" tabindex="0" role="region" aria-label="Architecture diagram. Scroll or drag to pan."></div>
+    </dialog>
+    <figcaption>The dashed arrow is the phone’s automatic export. I built and tested its server side but haven’t set it up on the phone.</figcaption>
+  </figure>
+
+  <div class="details">
+    <ol class="flow">
+      <li><b>Read the sensors</b><span>A position every second, plus heart rate and five running measurements.</span></li>
+      <li><b>Upload in batches</b><span>Up to 900 samples per HTTPS request, every 10 seconds.</span></li>
+      <li><b>Accept and merge</b><span>Check the key, save the raw body, merge by run and second.</span></li>
+      <li><b>Push to the live page</b><span>New samples stream to the browser, which redraws the route and charts.</span></li>
+      <li><b>Analyze the full record</b><span>Training metrics use the watch’s complete export, imported after the run.</span></li>
+    </ol>
+    <ul class="stack"><li>Swift</li><li>SwiftUI</li><li>HealthKit</li><li>Core Location</li><li>Python 3.12</li><li>FastAPI</li><li>SQLite (WAL)</li><li>NumPy</li><li>Server-Sent Events</li><li>ECharts</li><li>Tailscale Funnel</li><li>launchd</li></ul>
+    <details><summary>More about the architecture</summary>
+      <p>The runner wears an Apple Watch with a cellular plan and leaves the phone behind. My server is a Mac mini at home that I otherwise reach only through Tailscale, a private network between my own devices. I split the server into two processes so that only the one receiving data can be reached from the internet.</p>
+      <p>On the watch, Core Location supplies a position every second. HealthKit delivers heart rate, running power, stride length, ground contact time, vertical oscillation and step counts as the watch records them. I convert the step counts to cadence.</p>
+      <p>The ingest service writes every request body to disk before parsing it, so a parsing bug can’t lose a run. Both processes share one SQLite file in write-ahead logging (WAL) mode, which lets the dashboard read while the ingest service writes. The dashboard sends new samples to the browser with Server-Sent Events (SSE). SSE is one HTTP response that the server keeps writing to. If it drops, the browser reconnects by itself.</p>
+      <p>If the watch can’t reach the server, it keeps the samples and sends them with the next batch. On the Mac mini, launchd restarts the service if it exits.</p>
+    </details>
+  </div>
+
+  <section>
+    <h2>Uploading through signal gaps</h2>
+    <figure class="rb-fig">
+      <p class="rb-label">872 waits between uploads · race stream, 2026-10-04 · real upload log</p>
+      <div class="rb-waffle" data-cells="865,5,1,1" role="img" aria-label="872 squares, one per wait between uploads. 865 are 15 seconds or less, 5 are between 15 and 30 seconds, one is 35 seconds and one is 75 seconds."></div>
+      <ul class="rb-key">
+        <li class="w0"><b>865</b> 15 s or less</li>
+        <li class="w1"><b>5</b> 15 to 30 s</li>
+        <li class="w2"><b>1</b> 35 s</li>
+        <li class="w3"><b>1</b> 75 s</li>
+      </ul>
+    </figure>
+    <p>A failed upload goes back in the queue and is saved to a file on the watch. Later uploads carried what hadn’t got through, so the stored draft has a location for every second of the 155 minutes.</p>
+    <details><summary>How the queue works · Swift excerpt · Uploader.swift</summary>
+      <p>The app collects readings in a dictionary keyed by second, so a position and a heart rate for the same second travel as one sample. Every 10 seconds it posts up to 900 samples with a 20-second timeout. When a request fails, the app puts the batch back with the newer readings and saves the backlog to a file. If watchOS restarts the app during a run, it reloads that file and continues the same run.</p>
+      <p>A 400 response means the server rejected the payload itself. The app drops that batch so one bad request can’t block everything queued behind it.</p>
+<pre><code>self.post("/watch/batch", body) { code, err in
+    self.q.async {
+        self.inflight = false
+        let ok = (200..&lt;300).contains(code)
+        if ok {
+            self.sent += batch.count
+            self.lastOK = Date()
+            self.lastError = nil
+            if self.pending.isEmpty { self.removeBacklog() }
+        } else if code == 400 {
+            // The server says this batch is malformed: drop it, or the queue is stuck on it forever
+            self.lastError = "The server rejected a batch (400)"
+        } else {
+            for (k, v) in batch {
+                self.pending[k] = v.merging(self.pending[k] ?? [:]) { _, new in new }
+            }
+            self.lastError = err ?? "HTTP \(code)"
+            self.saveBacklog()
+        }
+        ...
+    }
+}</code></pre>
+    </details>
+  </section>
+
+  <section>
+    <h2>A late heart rate joins its location</h2>
+    <figure class="rb-fig">
+      <p class="rb-label">Illustration · Invented values</p>
+      <div class="rb-merge" role="img" aria-label="Upload 12 carries the position for second 118. Upload 13 carries the heart rate for the same second. The stored row for second 118 ends up with both.">
+        <div><span>Upload 12</span><code>second 118</code><b>position</b><i>heart rate —</i></div>
+        <div><span>Upload 13</span><code>second 118</code><i>position —</i><b>heart rate 152</b></div>
+        <div class="sum"><span>Stored row</span><code>second 118</code><b>position</b><b>heart rate 152</b></div>
+      </div>
+    </figure>
+    <p>Heart rate reaches the app a few seconds after the position for the same second. Each upload fills in only the fields it carries, so a retry changes nothing.</p>
+    <details><summary>The same merge in the browser · Python excerpt · store.py</summary>
+      <p>The samples table uses the run and the second as its primary key. Each upload is an upsert that fills in only the fields it carries, so a late heart rate joins the stored position and leaves it intact.</p>
+      <p>The browser has the same problem. Each SSE update repeats the last 30 seconds of samples, and the page merges them by timestamp. To decide whether anything changed, the server compares three numbers: the row count, the newest timestamp and the number of rows with a heart rate. The third catches a late reading that adds no new row.</p>
+<pre><code>def _upsert_samples(c, rows):
+    """For live batches: samples for the same moment merge field by field
+    (a heart rate that arrives later doesn't clear the location that came first)."""
+    sets = ", ".join(f"{f}=COALESCE(excluded.{f}, samples.{f})" for f in SAMPLE_FIELDS)
+    c.executemany(
+        f"""INSERT INTO samples(run_id, t, {', '.join(SAMPLE_FIELDS)}) VALUES ({', '.join('?' * (len(SAMPLE_FIELDS) + 2))})
+            ON CONFLICT(run_id, t) DO UPDATE SET {sets}""",
+        rows)</code></pre>
+    </details>
+  </section>
+
+  <section class="stock-view"><div>
+    <h2>Following a run from the sideline</h2>
+    <p>The page leads with one sentence written from the newest numbers, then tells me when something needs attention.</p>
+    <ul class="rb-states">
+      <li class="ok"><b>Live</b><span>data arrived in the last 90 seconds</span></li>
+      <li class="warn"><b>Signal lost</b><span>90 seconds without data</span></li>
+      <li class="off"><b>Updates stopped</b><span>30 minutes without data</span></li>
+      <li class="hot"><b>Heart-rate warning</b><span>at 92% of the runner’s maximum, or five minutes at 90%</span></li>
+      <li class="eta"><b>Projected finish</b><span>after the first mile, at the average pace so far</span></li>
+    </ul>
+    </div>
+    <figure class="phone"><img src="../assets/runbeacon-live-phone.webp" width="780" height="1688" alt="The live page on a phone: a summary sentence, a status line and six numbers for an invented runner." loading="lazy"><figcaption>A replay of an invented half marathon, on a phone.</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>Cleaning sensor data first</h2>
+    <figure class="rb-fig">
+      <p class="rb-label">Illustration · Invented readings, real rules</p>
+      <svg viewBox="0 0 360 172" role="img" aria-label="Invented heart-rate readings as dots with the cleaned line drawn through them. One reading far above and one far below are dropped, a 15-second gap is filled and a 30-second gap is left empty.">
+        <g class="rb-axis"><line x1="26" y1="150" x2="352" y2="150"/><text x="2" y="41">160</text><text x="2" y="92">150</text><text x="2" y="143">140</text><text x="26" y="166">0 s</text><text x="352" y="166" text-anchor="end">150 s</text></g>
+        <rect class="rb-gap" x="275.9" y="18" width="65.2" height="132"/>
+        <g class="rb-raw"><circle cx="26.0" cy="94.2" r="2.2"/><circle cx="36.9" cy="89.1" r="2.2"/><circle cx="47.7" cy="73.8" r="2.2"/><circle cx="58.6" cy="78.9" r="2.2"/><circle cx="69.5" cy="68.8" r="2.2"/><circle cx="80.3" cy="68.8" r="2.2"/><circle cx="91.2" cy="73.8" r="2.2"/><circle cx="112.9" cy="73.8" r="2.2"/><circle cx="123.8" cy="68.8" r="2.2"/><circle cx="134.7" cy="78.9" r="2.2"/><circle cx="145.5" cy="78.9" r="2.2"/><circle cx="156.4" cy="78.9" r="2.2"/><circle cx="167.3" cy="78.9" r="2.2"/><circle cx="189.0" cy="99.2" r="2.2"/><circle cx="199.9" cy="99.2" r="2.2"/><circle cx="210.7" cy="99.2" r="2.2"/><circle cx="221.6" cy="109.4" r="2.2"/><circle cx="254.2" cy="119.5" r="2.2"/><circle cx="265.1" cy="109.4" r="2.2"/><circle cx="275.9" cy="114.5" r="2.2"/><circle cx="341.1" cy="78.9" r="2.2"/><circle cx="352.0" cy="73.8" r="2.2"/></g>
+        <path class="rb-clean" d="M26.0 90.6 L28.2 90.1 L30.3 89.6 L32.5 89.1 L34.7 87.6 L36.9 86.0 L39.0 84.5 L41.2 83.0 L43.4 79.9 L45.6 78.9 L47.7 77.9 L49.9 76.9 L52.1 76.9 L54.3 76.9 L56.4 75.9 L58.6 74.9 L60.8 74.9 L62.9 73.8 L65.1 72.8 L67.3 70.8 L69.5 70.8 L71.6 70.8 L73.8 70.8 L76.0 70.8 L78.2 70.8 L80.3 70.8 L82.5 70.8 L84.7 70.8 L86.9 71.8 L89.0 72.8 L91.2 73.8 L93.4 73.8 L95.5 73.8 L97.7 73.8 L99.9 73.8 L102.1 73.8 L104.2 73.8 L106.4 73.8 L108.6 73.8 L110.8 73.8 L112.9 73.8 L115.1 73.8 L117.3 73.8 L119.5 73.8 L121.6 73.8 L123.8 73.8 L126.0 73.8 L128.1 73.8 L130.3 74.9 L132.5 76.9 L134.7 78.9 L136.8 78.9 L139.0 78.9 L141.2 78.9 L143.4 78.9 L145.5 78.9 L147.7 78.9 L149.9 78.9 L152.1 78.9 L154.2 78.9 L156.4 78.9 L158.6 78.9 L160.7 78.9 L162.9 78.9 L165.1 78.9 L167.3 78.9 L169.4 81.0 L171.6 83.0 L173.8 85.0 L176.0 87.0 L178.1 89.1 L180.3 91.1 L182.5 93.1 L184.7 95.2 L186.8 97.2 L189.0 99.2 L191.2 99.2 L193.3 99.2 L195.5 99.2 L197.7 99.2 L199.9 99.2 L202.0 99.2 L204.2 99.2 L206.4 99.2 L208.6 99.2 L210.7 99.2 L212.9 101.3 L215.1 103.3 L217.3 105.3 L219.4 107.4 L221.6 109.4 L223.8 110.1 L225.9 110.7 L228.1 111.4 L230.3 112.1 L232.5 112.8 L234.6 113.4 L236.8 114.1 L239.0 114.8 L241.2 115.5 L243.3 115.5 L245.5 115.5 L247.7 115.5 L249.9 115.5 L252.0 115.5 L254.2 115.5 L256.4 115.5 L258.5 115.5 L260.7 114.5 L262.9 114.0 L265.1 113.4 L267.2 113.4 L269.4 113.4 L271.6 112.9 L273.8 112.4 L275.9 111.9 M341.1 76.4 L343.3 76.4 L345.5 76.4 L347.7 76.4 L349.8 76.4 L352.0 76.4"/>
+        <g class="rb-bad"><path d="M98.6 9 l7 7 m0 -7 l-7 7"/><path d="M174.6 139 l7 7 m0 -7 l-7 7"/></g>
+        <path class="rb-brace" d="M221.6 119 v4 h32.6 v-4"/>
+        <g class="rb-tag"><text x="110.1" y="16">1</text><text x="186.1" y="146">2</text><text x="237.9" y="134" text-anchor="middle">3</text><text x="308.5" y="32" text-anchor="middle">4</text></g>
+      </svg>
+      <ol class="rb-notes">
+        <li>214 bpm is more than 15 above the runner’s maximum: dropped</li>
+        <li>36 bpm is below 40: dropped</li>
+        <li>A 15-second gap: filled</li>
+        <li>A 30-second gap: left empty</li>
+      </ol>
+    </figure>
+    <p>Each run is resampled to one-second steps, and heart rate gets a 15-second rolling median, before any metric is computed.</p>
+    <details><summary>The other limits · Python excerpt · metrics.py</summary>
+      <p>The watch reports heart rate about every 5 seconds and location every second, with occasional gaps and jumps. For exports with sparse heart-rate readings the gap limit stretches to 1.5 times the typical spacing, up to 90 seconds.</p>
+      <p>A GPS step faster than 8 meters per second counts as a jump and adds no distance. I started with a limit of 12 and tightened it. Elevation gain counts a climb only after the smoothed altitude has risen 2 meters, so noise on flat ground doesn’t add up.</p>
+<pre><code># No runner exceeds this (about 2'05" per km, faster than world-record pace): treat it as a GPS jump
+MAX_RUN_SPEED = 8.0
+
+
+def cum_gps_distance(t, lat, lon):
+    """Cumulative distance in meters over the raw points; a step faster than
+    MAX_RUN_SPEED is a GPS jump and is not counted. Returns (t_valid, cum)."""
+    m = ~(np.isnan(lat) | np.isnan(lon))
+    tv, la, lo = t[m], lat[m], lon[m]
+    if len(tv) &lt; 2:
+        return tv, np.zeros(len(tv))
+    step = haversine(la[:-1], lo[:-1], la[1:], lo[1:])
+    dt = np.maximum(np.diff(tv), 1e-6)
+    step[step / dt &gt; MAX_RUN_SPEED] = 0
+    return tv, np.concatenate([[0.0], np.cumsum(step)])</code></pre>
+    </details>
+  </section>
+
+  <section>
+    <h2>Is the runner getting fitter?</h2>
+    <p class="rb-label">English copy · Invented runner</p>
+    <div class="rb-pair">
+      <figure><img src="../assets/runbeacon-trend.webp" width="606" height="567" alt="A scatter of runs with pace at heart rate 150 on the vertical axis, a smoothed line and a dashed trend rising over three months" loading="lazy"><figcaption>Pace at one heart rate, a dot per run, with the fitted trend.</figcaption></figure>
+      <figure><img src="../assets/runbeacon-zones.webp" width="606" height="567" alt="Five overlapping circles showing the share of time in each heart-rate zone: 2% very easy, 71% easy, 14% moderate, 13% hard, 1% very hard" loading="lazy"><figcaption>Share of the last four weeks spent in each of five heart-rate zones.</figcaption></figure>
+    </div>
+    <p>A slower pace on an easy day doesn’t mean lost fitness, so I compare runs at the same heart rate.</p>
+    <details><summary>How the metrics are computed</summary>
+      <p>For each steady run I fit a line through speed against heart rate and read off the pace at a reference heart rate. Across runs I fit the trend with Theil–Sen regression. It takes the median of the slopes between every pair of runs, so one odd run can’t swing the result.</p>
+      <p>Aerobic decoupling compares speed per heartbeat in the first and second halves of a run. I compute it only for runs of 40 minutes or more, after removing the first 10 minutes and the last 5 and keeping the seconds within 10% of the median speed. If fewer than half the seconds remain, the run wasn’t steady and the dashboard shows no value.</p>
+      <p>Training load uses Edwards TRIMP: the minutes spent in each of five heart-rate zones, weighted 1 to 5. I set the zones from heart-rate reserve when I know the runner’s resting heart rate. Fitness and fatigue are 42-day and 7-day exponential averages of the daily load.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2>One public door into a home server</h2>
+    <figure class="rb-fig">
+      <p class="rb-label">What the public address answers</p>
+      <ul class="rb-rules">
+        <li><span>POST with the watch’s key</span><b class="ok">200</b></li>
+        <li><span>POST with no key</span><b>401</b></li>
+        <li><span>Any dashboard page</span><b>404</b></li>
+        <li><span>A body over 20 MB</span><b>413</b></li>
+        <li><span>Over 120 wrong-key requests a minute from one address</span><b>429</b></li>
+      </ul>
+      <figcaption>I checked the first three from outside my network on 2026-10-03.</figcaption>
+    </figure>
+    <p>Tailscale Funnel gives one port a public HTTPS address, and only the ingest service listens behind it. The dashboard has no public address.</p>
+    <details><summary>Keys and limits</summary>
+      <p>The Mac mini hosts other private services, so I wanted to expose as little of it as I could. The ingest service accepts POST requests on four paths and answers everything else with 404, including its own API documentation pages. It compares the bearer key in constant time. Requests with the right key have their own allowance, so a scanner hitting the endpoint can’t use up the watch’s share.</p>
+      <p>To let someone else open the dashboard, I use Tailscale sharing with an access rule that allows only the dashboard’s port.</p>
+      <p>The phone export uses a second key that works on one path and can be revoked without touching the watch. Someone has to type it into a phone by hand, so it leaves out the characters 0, 1, i, l and o, and the server ignores case and hyphens.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2>The live stream is only a draft</h2>
+    <figure class="rb-fig">
+      <p class="rb-label">What happens when a full export arrives</p>
+      <ul class="rb-rules">
+        <li><span>The same export again</span><b>skipped</b></li>
+        <li><span>A coarser copy, with over 10% fewer points</span><b>stored copy kept</b></li>
+        <li><span>A finer copy</span><b class="ok">replaces the stored copy</b></li>
+        <li><span>An automatic push under 3 minutes or 300 meters</span><b>rejected</b></li>
+      </ul>
+    </figure>
+    <p>Statistics use the watch’s full workout export, imported after the run. Live drafts and test replays are labeled and left out.</p>
+    <details><summary>Why the export wins</summary>
+      <p>The watch’s built-in Workout app is the more reliable recorder, and my app was new. The phone can push the same workout many times. The first exports I imported also turned out to hold one heart-rate value per minute beside a location for every second, so the import compares what arrives with what is stored, counting heart-rate and location points.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2>Tested, and not yet</h2>
+    <div class="rb-cols">
+      <div>
+        <h3>Checked</h3>
+        <ul>
+          <li>85 automated checks, passed on 2026-12-29</li>
+          <li>A stored run replayed through the watch’s HTTP path at 10 times real speed</li>
+          <li>A 7-minute indoor test the evening before the race: 407 samples, no wait over 15 seconds</li>
+          <li>An invented runner with 16 weeks of training, for the tests and these screenshots</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Not yet</h3>
+        <ul>
+          <li>No automated tests for the Swift code. I checked it on the watch by hand.</li>
+          <li>The race run is still marked live, because its closing message never arrived.</li>
+          <li>Temperature isn’t in the trend, so cooler weather can look like fitness.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">The repository is private because it holds a runner’s health data. The screenshots come from an English copy of the dashboard with an invented runner, and the code comments are translated from Chinese. RunBeacon is the watch app’s name. The dashboard’s own title is Running Console.</p>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-cols">
+      <div><h4>Projects</h4><ul>
+        <li><a href="alchemist.html">Alchemist</a><span>write-up</span></li>
+        <li><a href="trading-platform.html">Market Intelligence Platform</a></li>
+        <li><a href="sermon-search.html">Sermon Search</a></li>
+        <li><a href="clauside.html">Clauside</a></li>
+        <li><a href="runbeacon.html">RunBeacon</a></li>
+      </ul></div>
+      <div><h4>Contact</h4><ul>
+        <li><a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a></li>
+        <li><a href="https://www.linkedin.com/in/ThomasWang379">LinkedIn</a></li>
+        <li><a href="https://github.com/tw-79">GitHub</a></li>
+      </ul></div>
+    </div>
+    <p class="copy">© 2026 Thomas Wang.</p>
+  </div>
+</footer>
+
+<a class="to-top" href="#top" aria-label="Back to top">↑</a>
+<script src="../site.js"></script>
+<script src="runbeacon.js?v=20261231"></script>
+
+<script type="text/plain" id="arch-src">
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, sans-serif","fontSize":"15px","lineColor":"#858585"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":50,"wrappingWidth":330},"themeCSS":".nodeLabel {line-height:1.4} .nodeLabel small {font-size:13px} .cluster-label .nodeLabel {font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase} .edgeLabel p {font-size:13px}"}}%%
+%% RunBeacon: watch app, public ingest path, private dashboard.
+%% Solid arrow  = connection confirmed in the code and stored data, checked 2026-12-29.
+%% Dashed arrow = built and tested on the server, not set up on the phone.
+flowchart LR
+
+  subgraph SRC["On the runner · Apple Watch"]
+    GPS("<b>Core Location</b><br/>position every second<br/><small>GPS · background location</small>")
+    HK("<b>HealthKit</b><br/>heart rate, power, cadence, stride<br/><small>6 anchored queries</small>")
+    APP("<b>RunBeacon watch app</b><br/>merges readings by second,<br/>uploads every 10 s<br/><small>Swift · SwiftUI · URLSession</small><br/><small>retry queue · backlog saved to disk</small>")
+    PHONE("<b>Phone export</b><br/>full workout record after the run<br/><small>Health Auto Export · JSON</small>")
+  end
+
+  subgraph AUTO["Entry and automation"]
+    FUNNEL("<b>Tailscale Funnel</b><br/>one public HTTPS port<br/><small>the only door from the internet</small>")
+    LD("<b>Service manager</b><br/>starts both services, restarts on exit<br/><small>macOS launchd</small>")
+  end
+
+  subgraph CORE["Processing · Mac mini"]
+    INGEST("<b>Ingest service</b><br/>accepts keyed POST requests only<br/><small>Python · FastAPI</small><br/><small>bearer key · rate limit · 20 MB cap</small>")
+    RAW[("<b>Raw upload archive</b><br/>every body saved before parsing<br/><small>files · SHA-256 de-duplication</small>")]
+    DB[("<b>SQLite database</b><br/>runs, samples, metrics<br/><small>WAL · upsert by run and second</small>")]
+    METRICS("<b>Metrics engine</b><br/>1-second grid, zones, load, trends<br/><small>NumPy · Theil–Sen regression</small>")
+    DASH("<b>Dashboard service</b><br/>pages, read API, live stream, imports<br/><small>Python · FastAPI · Server-Sent Events</small>")
+    REPLAY("<b>Replay tool</b><br/>replays a stored run as if live<br/><small>Python CLI · same HTTP path</small>")
+  end
+
+  subgraph OUT["Outputs · private network only"]
+    LIVE("<b>Live page</b><br/>route, mile splits, heart rate, pace<br/><small>EventSource · ECharts</small>")
+    BOARD("<b>Training dashboard</b><br/>load, fitness trend, run detail<br/><small>JavaScript · ECharts</small>")
+  end
+
+  GPS -->|"location"| APP
+  HK -->|"heart rate, form"| APP
+  APP -->|"HTTPS POST, cellular"| FUNNEL
+  PHONE -.->|"automatic push"| FUNNEL
+  PHONE -->|"manual import"| DASH
+  FUNNEL -->|"/ingest only"| INGEST
+  LD --> INGEST
+  LD --> DASH
+  REPLAY -->|"stored run at 10×"| INGEST
+  INGEST --> RAW
+  INGEST -->|"samples"| DB
+  DB <-->|"samples in, metrics out"| METRICS
+  DB <-->|"reads, imports"| DASH
+  DASH -->|"SSE over Tailscale"| LIVE
+  DASH -->|"JSON API"| BOARD
+
+  class GPS,HK,APP,PHONE src
+  class FUNNEL,LD auto
+  class INGEST,RAW,DB,METRICS,DASH,REPLAY hub
+  class LIVE,BOARD out
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  if (!window.mermaid) return;
+  const figure = document.getElementById("architecture");
+  const open = figure.querySelector(".arch-open");
+  const viewer = figure.querySelector("dialog");
+  const viewport = viewer.querySelector(".arch-scroll");
+  const level = viewer.querySelector("output");
+  const minus = viewer.querySelector(".zoom-out");
+  const plus = viewer.querySelector(".zoom-in");
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", flowchart: { htmlLabels: true, useMaxWidth: false } });
+  try {
+    await document.fonts.ready;
+    const result = await mermaid.render("arch-svg", document.getElementById("arch-src").textContent.trim());
+    open.insertAdjacentHTML("beforeend", result.svg);
+  } catch (error) {
+    console.error("Architecture diagram failed to render", error);
+    return;
+  }
+  const svg = open.querySelector("svg");
+  const box = svg.viewBox.baseVal;
+  svg.removeAttribute("height");
+  svg.removeAttribute("width");
+  svg.style.maxWidth = "none";
+  svg.setAttribute("aria-hidden", "true");
+  viewport.setAttribute("aria-description", "An Apple Watch app reads location and health data and posts batches through one public HTTPS entry to an ingest service on a Mac mini. The service stores samples in SQLite. A separate dashboard service computes training metrics and streams live samples to pages on a private network.");
+  figure.querySelector(".arch-fallback").hidden = true;
+  open.hidden = false;
+
+  const jump = viewer.querySelector("select");
+  const nodes = Array.from(svg.querySelectorAll(".node"));
+  nodes.forEach((node, index) => {
+    jump.add(new Option(node.querySelector("b").textContent, index));
+  });
+
+  let scale, fit;
+  function zoom(next, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
+    // Keep the point under the cursor (or the centre of the view) in place.
+    const frame = viewport.getBoundingClientRect();
+    const before = svg.getBoundingClientRect();
+    const u = (frame.left + x - before.left) / before.width;
+    const v = (frame.top + y - before.top) / before.height;
+    scale = Math.max(fit, Math.min(3, next));
+    svg.style.width = box.width * scale + "px";
+    viewport.scrollTo(u * svg.clientWidth - x, v * svg.clientHeight - y);
+    level.value = Math.round(scale * 100) + "%";
+    viewport.classList.toggle("fitted", scale === fit);
+    minus.disabled = scale <= fit + 0.001;
+    plus.disabled = scale >= 2.999;
+  }
+
+  function fitView() {
+    fit = Math.min(viewport.clientWidth / box.width, viewport.clientHeight / box.height, 1);
+    zoom(fit);
+  }
+  function showNode(node) {
+    zoom(1);
+    node.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  }
+  jump.addEventListener("change", () => {
+    if (jump.value !== "") showNode(nodes[jump.value]);
+    jump.selectedIndex = 0;
+  });
+  function nearestNode(event) {
+    // Snap to the nearest component, even if the tap lands between boxes.
+    let target = svg.querySelector(".src");
+    if (event.detail && event.clientY >= svg.getBoundingClientRect().top) {
+      let nearest = Infinity;
+      for (const node of nodes) {
+        const rect = node.getBoundingClientRect();
+        const distance = Math.hypot(event.clientX - rect.left - rect.width / 2,
+                                    event.clientY - rect.top - rect.height / 2);
+        if (distance < nearest) {
+          nearest = distance;
+          target = node;
+        }
+      }
+    }
+    return target;
+  }
+  viewport.addEventListener("click", event => {
+    if (scale === fit) showNode(nearestNode(event));
+  });
+  open.addEventListener("click", event => {
+    const target = nearestNode(event);
+    open.style.height = open.offsetHeight + "px";
+    viewport.append(svg);
+    viewer.showModal();
+    fitView();
+    showNode(target);
+  });
+  viewer.addEventListener("close", () => {
+    svg.style.width = "";
+    open.append(svg);
+    open.style.height = "";
+  });
+  window.addEventListener("resize", () => { if (viewer.open) fitView(); });
+  viewer.querySelector(".fit").addEventListener("click", fitView);
+  minus.addEventListener("click", () => zoom(scale / 1.3));
+  plus.addEventListener("click", () => zoom(scale * 1.3));
+  viewer.addEventListener("keydown", event => {
+    if (event.target === jump || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "+" || event.key === "=") plus.click();
+    if (event.key === "-") minus.click();
+    if (event.key === "0") fitView();
+  });
+  viewport.addEventListener("wheel", event => {
+    event.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+    zoom(scale * Math.exp(-event.deltaY * 0.002), event.clientX - rect.left, event.clientY - rect.top);
+  }, { passive: false });
+  // Touchscreens use native two-dimensional scrolling.
+  viewport.addEventListener("pointerdown", event => {
+    if (scale !== fit && event.pointerType === "mouse" && event.button === 0) viewport.setPointerCapture(event.pointerId);
+  });
+  viewport.addEventListener("pointermove", event => {
+    if (event.pointerType === "mouse" && viewport.hasPointerCapture(event.pointerId))
+      viewport.scrollBy(-event.movementX, -event.movementY);
+  });
+});
+</script>
+
+</body>
+</html>
