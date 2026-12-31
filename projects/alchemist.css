@@ -1,0 +1,102 @@
+.alchemist .screens:has(#search:checked) figure:not(.search),
+.alchemist .screens:has(#architect:checked) figure:not(.architect),
+.excerpt:not(:has(:checked)) mark, .excerpt:has(:checked) .cut { display: none; }
+
+.alchemist { --available: #76d6af; --proposed: #b8a9ff; }
+[data-theme="light"] .alchemist { --available: #086b4a; --proposed: #5640af; }
+.example {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+}
+.example > div { padding: clamp(1rem, 3vw, 2rem); align-content: center; }
+.example > div + div { border-left: 1px solid var(--line); }
+.exchange small, .route-line { font: .8rem/1.4 var(--mono); color: var(--link); }
+.architect .exchange small { color: var(--proposed); }
+.exchange h3 { font-size: 1.35rem; line-height: 1.3; margin: .6rem 0; text-wrap: balance; }
+.exchange p { margin: 0; font-size: 1.08rem; }
+.routes {
+  display: grid;
+  gap: 1.6rem;
+  background: radial-gradient(color-mix(in srgb, var(--muted) 17%, transparent) 1px, transparent 1px) center / 16px 16px;
+}
+.route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30% minmax(0, 1fr);
+  align-items: center;
+  text-align: center;
+  color: var(--available);
+}
+.route.omitted { color: var(--accent); }
+.route.proposed { color: var(--proposed); }
+.route > span:not(.route-line) {
+  display: grid;
+  justify-items: center;
+  gap: .35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 1px solid;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 6%, var(--bg));
+  padding: .75rem .15rem;
+}
+.route > span:first-child { color: var(--link); }
+.route svg { width: 1.4rem; }
+.route-line { color: inherit; position: relative; transform: translateY(-50%); }
+.route-line::after { content: ""; position: absolute; inset: 100% 0 auto; border-bottom: 1.5px solid; }
+.route-line::before { content: ""; position: absolute; right: 1px; top: 100%; border: 1px solid; border-width: 1.5px 1.5px 0 0; width: 7px; height: 7px; transform: translateY(-42%) rotate(45deg); }
+.proposed .route-line::after { border-bottom-style: dashed; }
+.alchemist mark { color: var(--available); background: color-mix(in srgb, var(--available) 10%, transparent); }
+.excerpt { border-block: 1px solid var(--line); padding: 1rem 0; }
+.excerpt figcaption { margin: 0; font-size: 1rem; }
+.excerpt label { display: inline-flex; min-height: 44px; gap: .6rem; align-items: center; cursor: pointer; }
+.excerpt input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
+.excerpt p { margin: .3rem 0; border-left: 2px solid var(--link); padding-left: 1rem; }
+@media (max-width: 51rem) {
+  .example { grid-template-columns: 1fr; }
+  .example > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  .routes { gap: 1rem; }
+  .route > span:not(.route-line) { font-size: .94rem; padding-block: .55rem; }
+  .route-line { font-size: .73rem; }
+}
+@media (max-width: 23rem) {
+  .alchemist .screen-picker { display: flex; gap: 0 .5rem; }
+  .alchemist .screen-picker span { text-align: left; }
+  .example .routes { padding-inline: .55rem; }
+  .route-line { font-size: .65rem; }
+  .route > span:not(.route-line) { font-size: .83rem; }
+}
+.allocation { display: flex; margin: .25rem 0 1rem; gap: 3px; }
+.allocation span { padding: .45rem .2rem; font: 600 .9rem/1.25 var(--sans); text-align: center; align-content: center; }
+.allocation span:first-child { flex: 2; background: color-mix(in srgb, var(--link) 13%, transparent); color: var(--link); }
+.allocation span:nth-child(2) { flex: 1; background: var(--line); }
+.allocation span:last-child { flex: 1; border: 1px dashed var(--muted); color: var(--muted); }
+.excerpt:has(:checked) .allocation span:first-child { flex: 3; }
+.excerpt:has(:checked) .allocation span:last-child { display: none; }
+
+/* Direct access to small diagram labels on touch screens. */
+.alchemist .arch-focus:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0 1.2rem;
+  flex-wrap: wrap;
+  margin-top: .55rem;
+  color: var(--muted);
+  font-size: .95rem;
+}
+.arch-focus button { min-height: 44px; color: var(--link); }
+.arch-focus button:hover { text-decoration: underline; text-underline-offset: .18em; }
+.arch-view #arch-svg .node.focused .label-container {
+  stroke-width: 2.5px;
+  fill: color-mix(in srgb, var(--ink) 18%, var(--bg));
+}
+@media (max-width: 32rem) {
+  .alchemist .arch-focus:not([hidden]) { gap: 0 .7rem; justify-content: space-between; }
+  .arch-focus span { display: none; }
+  .arch-focus button { font-size: clamp(.83rem, 4vw, 1rem); }
+}
