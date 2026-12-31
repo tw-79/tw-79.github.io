@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="../style.css?v=9d4ce181">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <link rel="stylesheet" href="trading.css?v=20261223-2">
-<link rel="stylesheet" href="qqq.css">
+<link rel="stylesheet" href="qqq.css?v=20261231-2">
 </head>
 <body id="top">
 
@@ -36,11 +36,12 @@
   <div class="case-head">
     <a class="crumb" href="../#projects">← all projects</a>
     <h1>QQQ Return Regression</h1>
+    <p class="byline">Thomas Wang · University of California, Davis</p>
     <p class="lede">I found a weak tendency for QQQ’s gains and losses to reverse the next trading day. The daily return alone explained 2.0% of the variation in the next day’s return. Adding three more inputs raised that to 2.1%.</p>
-    <p class="plinks"><a href="https://tw-79.github.io/QQQ-regression/">Original notebook</a><a href="https://github.com/tw-79/QQQ-regression">Source on GitHub</a></p>
+    <p class="plinks"><a href="#data">Full analysis ↓</a><a href="https://tw-79.github.io/QQQ-regression/">Original notebook</a><a href="https://github.com/tw-79/QQQ-regression">Source on GitHub</a></p>
   </div>
 
-  <fieldset class="screens returns">
+  <fieldset class="screens returns" id="pairs">
     <legend>Compare the one-input model with and without the most influential pair</legend>
     <div class="screen-picker">
       <input type="radio" name="sample" id="all-pairs" checked><label for="all-pairs">All pairs</label>
@@ -268,41 +269,892 @@ M42.585 44.204h.001M55.796 44.786h.001M55.214 48.083h.001M51.917 48.127h.001M51.
     </figure>
   </fieldset>
 
-  <div class="details">
-    <h2>Matching each close to the next trading day</h2>
-    <p>QQQ is a fund that tracks the Nasdaq-100. I used its daily prices and trading volume from 2020 through 2025 to calculate four inputs. Two measured returns over one and five trading days. The others measured how much daily returns varied over ten days and how much volume changed from one day to the next.</p>
-    <p>To pair Friday’s inputs with the next trading day’s return, I shifted the return column up one row. The ten-day calculation left gaps at the start of the series. I dropped incomplete rows from both models so I could compare them on the same 1,496 pairs.</p>
-    <details><summary>View Python excerpt · notebook cell 1</summary>
-<pre><code>df['1d_return'] = df['Close'].pct_change() #predictor variable
+  <nav class="study-index" aria-label="Sections in the analysis">
+    <a href="#data">Data</a><a href="#fit">Regression</a><a href="#anova">ANOVA</a><a href="#comparison">Model comparison</a><a href="#diagnostics">Diagnostics</a><a href="#influence">Follow-up</a><a href="#conclusion">Conclusion</a>
+    <button type="button" hidden>Show all 5 Python cells</button>
+  </nav>
+
+  <section id="data">
+    <h2>Can price and volume predict the next day’s return?</h2>
+    <p>I wanted to try the regression methods I’d learned on real market data. I chose Invesco QQQ, a fund that tracks the Nasdaq-100. The index covers 100 large nonfinancial companies, including Apple, Microsoft and NVIDIA.</p>
+    <p>I downloaded QQQ’s daily closing prices and trading volume for 2020–2025 with <code>yfinance</code>. I used four measurements available at each close to estimate the return from that close to the next.</p>
+    <table class="variables" aria-label="Notebook variables and how I calculated them">
+      <thead><tr><th>Variable</th><th>Calculation</th></tr></thead>
+      <tbody>
+        <tr><td><code>1d_return</code></td><td>Percentage change in closing price over one trading day.</td></tr>
+        <tr><td><code>5d_return</code></td><td>Percentage change over five trading days, a measure of short-term momentum.</td></tr>
+        <tr><td><code>10d_volatility</code></td><td>Standard deviation of the last ten daily returns. It measures how widely those returns varied.</td></tr>
+        <tr><td><code>vol_change</code></td><td>Percentage change in trading volume since the previous trading day.</td></tr>
+        <tr><td><code>nextday_return</code></td><td>The outcome I wanted to estimate, the return over the next trading day.</td></tr>
+      </tbody>
+    </table>
+    <p>I shifted the daily return up one row. That paired Friday’s inputs with the next trading day’s return. The ten-day calculation left gaps at the start, and the last row had no next-day return. I dropped those rows before fitting either model so both used the same 1,496 pairs.</p>
+    <details class="notebook-cell" id="cell-1"><summary>View Python · cell 1</summary>
+<pre tabindex="0" aria-label="Python"><code>import yfinance as yf
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import statsmodels.api as sm
+from statsmodels.stats.outliers_influence import variance_inflation_factor
+
+df = yf.download("QQQ", start="2020-01-01", end="2025-12-31",progress=False)
+df.columns = df.columns.get_level_values(0)
+
+df['1d_return'] = df['Close'].pct_change() #predictor variable
 df['5d_return'] = df['Close'].pct_change(5) #predictor variable
 df['10d_volatility'] = df['1d_return'].rolling(window=10).std() #predictor variable
 df['vol_change'] = df['Volume'].pct_change() #predictor variable
 df['nextday_return'] = df['1d_return'].shift(-1) #response variable
 df.dropna(inplace=True)
+
 features = ['1d_return', '5d_return', '10d_volatility', 'vol_change']
 X = sm.add_constant(df[features])
 y = df['nextday_return']</code></pre>
-    </details>
-  </div>
-
-  <section>
-    <h2>Why I kept one input</h2>
-    <p>I fit both regressions by ordinary least squares (OLS), which minimizes the sum of squared errors. I wanted to know how much better each model did than guessing the average return every day. R² measures the share of that baseline error each model removed.</p>
-    <table aria-label="Model comparison on the same 1,496 pairs">
-      <thead><tr><th scope="col">Measure</th><th scope="col">Four inputs</th><th scope="col">One input</th></tr></thead>
-      <tbody>
-        <tr><td>Variation explained (R²)</td><td>2.1%</td><td>2.0%</td></tr>
-        <tr><td>Adjusted R²</td><td>1.8%</td><td>1.9%</td></tr>
-        <tr><td>Slope for the daily return</td><td>−0.1490</td><td>−0.1403</td></tr>
-      </tbody>
-    </table>
-    <p>Only the one-day return was statistically significant in the full model (p &lt; 0.001). I compared the models’ errors with a partial F-test and found little evidence that the other three inputs helped as a group (F = 0.6543, p = 0.580). Adjusted R² accounts for the number of inputs and slightly favored the simpler model.</p>
+</details>
   </section>
 
-  <section>
+  <section id="fit">
+    <h2>Which inputs helped?</h2>
+    <p>I fit a multiple linear regression so I could estimate how each input related to the next day’s return while holding the other three fixed. I used ordinary least squares (OLS). It chooses the coefficients that minimize the sum of squared errors, so a few large misses can move the fitted line.</p>
+    <details class="math-note"><summary>Model equation and assumptions</summary>
+      <p>For each trading day <i>i</i>, <i>Y</i> is the next day’s return. The four <i>x</i> terms follow the input order above. The intercept β₀ is the estimate when all four inputs are zero. The error ε covers what the model misses.</p>
+      <span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>Y</mi><mi>i</mi></msub><mo>&#x0003D;</mo><msub><mi>&#x003B2;</mi><mn>0</mn></msub><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>1</mn></msub><msub><mi>x</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>2</mn></msub><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>3</mn></msub><msub><mi>x</mi><mrow><mn>3</mn><mi>i</mi></mrow></msub><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>4</mn></msub><msub><mi>x</mi><mrow><mn>4</mn><mi>i</mi></mrow></msub><mo>&#x0002B;</mo><msub><mi>&#x003B5;</mi><mi>i</mi></msub></mrow></math></span>
+      <p>I put the intercept and the four inputs in a matrix <i>X</i>. The following equation gives the least squares estimates of the coefficients.</p>
+      <span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msup><mi>X</mi><mi>T</mi></msup><mi>X</mi><msup><mo stretchy="false">&#x00029;</mo><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msup><msup><mi>X</mi><mi>T</mi></msup><mi>Y</mi></mrow></math></span>
+      <p>The model assumes a linear relationship and errors that average to zero for a given set of inputs. The usual standard errors also assume constant error variance and no correlation between errors. The input columns must have no exact linear dependence.</p>
+      <p>Under the Gauss–Markov assumptions, OLS has the smallest variance among linear unbiased estimators. The notebook also assumes independent, normally distributed errors for the textbook tests. Normality is separate from that minimum-variance result.</p>
+      <span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x003B5;</mi><mi>i</mi></msub><mi>&#x0007E;</mi><mi>N</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><msup><mi>&#x003C3;</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>
+    </details>
+    <p>I set the significance level at 5%. The overall F-test gave me evidence against the assumption that all four slopes were zero (F = 7.987, p = 2.27 × 10<sup>−6</sup>).</p>
+    <table aria-label="Coefficients and two-sided t-tests in the four-input model">
+      <thead><tr><th>Term</th><th>Estimate</th><th>t</th><th>p</th></tr></thead>
+      <tbody>
+        <tr><td>Intercept</td><td>0.0008</td><td>1.038</td><td>0.300</td></tr>
+        <tr class="focus-row"><td>One-day return</td><td>−0.1490</td><td>−5.150</td><td>&lt; 0.001</td></tr>
+        <tr><td>Five-day return</td><td>−0.0003</td><td>−0.018</td><td>0.985</td></tr>
+        <tr><td>Ten-day volatility</td><td>0.0144</td><td>0.289</td><td>0.773</td></tr>
+        <tr><td>Volume change</td><td>−0.0018</td><td>−1.359</td><td>0.174</td></tr>
+      </tbody>
+    </table>
+    <p>I then tested each slope separately. Only the one-day return was statistically significant in a two-sided t-test. With the other inputs held fixed, the fitted return after a +1% day was 0.149% lower than after a flat day.</p>
+    <p>Once I included the one-day return, the five-day return added little. I also found little evidence for volatility or volume change. The volume estimate was negative, but its p-value was 0.174.</p>
+    <details class="notebook-cell" id="cell-2"><summary>View Python and output · cell 2</summary>
+<pre tabindex="0" aria-label="Python"><code>model = sm.OLS(y, X).fit()
+print(model.summary())</code></pre>
+<p class="file">Saved output</p>
+<pre class="output" tabindex="0" aria-label="Saved notebook output">                            OLS Regression Results
+==============================================================================
+Dep. Variable:         nextday_return   R-squared:                       0.021
+Model:                            OLS   Adj. R-squared:                  0.018
+Method:                 Least Squares   F-statistic:                     7.987
+Date:                Thu, 02 Apr 2026   Prob (F-statistic):           2.27e-06
+Time:                        23:18:37   Log-Likelihood:                 4080.6
+No. Observations:                1496   AIC:                            -8151.
+Df Residuals:                    1491   BIC:                            -8125.
+Df Model:                           4
+Covariance Type:            nonrobust
+==================================================================================
+                     coef    std err          t      P&gt;|t|      [0.025      0.975]
+----------------------------------------------------------------------------------
+const              0.0008      0.001      1.038      0.300      -0.001       0.002
+1d_return         -0.1490      0.029     -5.150      0.000      -0.206      -0.092
+5d_return         -0.0003      0.014     -0.018      0.985      -0.028       0.027
+10d_volatility     0.0144      0.050      0.289      0.773      -0.083       0.112
+vol_change        -0.0018      0.001     -1.359      0.174      -0.004       0.001
+==============================================================================
+Omnibus:                      212.276   Durbin-Watson:                   1.987
+Prob(Omnibus):                  0.000   Jarque-Bera (JB):             2253.791
+Skew:                          -0.255   Prob(JB):                         0.00
+Kurtosis:                       8.991   Cond. No.                         121.
+==============================================================================
+
+Notes:
+[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.</pre>
+</details>
+  </section>
+
+  <section id="anova">
+    <h2>How much better was the model than the average?</h2>
+    <p>I started by estimating every next-day return with the sample average. I then used analysis of variance (ANOVA) to separate the squared error the regression removed from the error that remained.</p>
+    <figure class="partition">
+      <div class="error-bar" aria-hidden="true"></div>
+      <figcaption><span><b>2.1%</b> explained</span><span>97.9% unexplained</span></figcaption>
+    </figure>
+    <table aria-label="Analysis of variance for the four-input model">
+      <thead><tr><th>Source</th><th>Sum of<br>squares</th><th>Degrees of<br>freedom</th><th>Mean<br>square</th></tr></thead>
+      <tbody>
+        <tr><td>Regression</td><td>0.008021</td><td>4</td><td>0.002005</td></tr>
+        <tr><td>Error</td><td>0.374319</td><td>1,491</td><td>0.000251</td></tr>
+        <tr><td>Total</td><td>0.382340</td><td>1,495</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p>I divided the squared error the model removed (0.008021) by the total (0.382340) to get R². The improvement was statistically significant, but it accounted for only 2.1% of the variation in returns.</p>
+    <details class="math-note"><summary>ANOVA formulas and hypothesis tests</summary>
+      <p>For each observation, <i>Y</i> is the actual return, Ŷ is the fitted return and Ȳ is the sample average. I calculated the total (SST), explained (SSR) and remaining (SSE) sums of squares directly.</p>
+      <span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">T</mi></mrow><mo>&#x0003D;</mo><munder><mo>&#x02211;</mo><mi>i</mi></munder><mo stretchy="false">&#x00028;</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>&#x02212;</mo><mover><mrow><mi>Y</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math></span>
+<span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">R</mi></mrow><mo>&#x0003D;</mo><munder><mo>&#x02211;</mo><mi>i</mi></munder><mo stretchy="false">&#x00028;</mo><msub><mover accent="true"><mrow><mi>Y</mi></mrow><mo>&#x0005E;</mo></mover><mi>i</mi></msub><mo>&#x02212;</mo><mover><mrow><mi>Y</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math></span>
+<span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>&#x0003D;</mo><munder><mo>&#x02211;</mo><mi>i</mi></munder><mo stretchy="false">&#x00028;</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>&#x02212;</mo><msub><mover accent="true"><mrow><mi>Y</mi></mrow><mo>&#x0005E;</mo></mover><mi>i</mi></msub><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math></span>
+<span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">T</mi></mrow><mo>&#x0003D;</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">R</mi></mrow><mo>&#x0002B;</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow></mrow></math></span>
+      <p>Dividing each sum by its degrees of freedom gives the mean squares. Here <i>n</i> is 1,496 and <i>p</i> is 5, including the intercept. The ratio of the two mean squares gives F = 7.987478.</p>
+      <span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>F</mi><mo>&#x0003D;</mo><mfrac><mrow><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">R</mi></mrow></mrow><mrow><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow></mrow></mfrac><mo>&#x0003D;</mo><mfrac><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">R</mi></mrow><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mi>p</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo></mrow></mfrac></mrow></math></span>
+      <p>The overall test assumes under H₀ that β₁ = β₂ = β₃ = β₄ = 0. The alternative is that at least one slope differs from zero. Each individual t-test compares H₀ (βⱼ = 0) with H₁ (βⱼ ≠ 0).</p>
+    </details>
+    <details class="notebook-cell" id="cell-3"><summary>View Python and output · cell 3</summary>
+<pre tabindex="0" aria-label="Python"><code>y_hat = model.fittedvalues
+y_bar = y.mean()
+n, p = X.shape
+
+SST = np.sum((y - y_bar)**2)
+SSR = np.sum((y_hat - y_bar)**2)
+SSE = np.sum((y - y_hat)**2)
+MSR = SSR / (p - 1)
+MSE = SSE / (n - p)
+F_stat = MSR / MSE
+
+anova_table = pd.DataFrame({
+    'Source': ['Regression', 'Error', 'Total'],
+    'SS': [SSR, SSE, SST],
+    'df': [p - 1, n - p, n - 1],
+    'MS': [MSR, MSE, None],
+    'F': [F_stat, None, None]
+})
+print(anova_table.to_string(index=False))</code></pre>
+<p class="file">Saved output</p>
+<pre class="output" tabindex="0" aria-label="Saved notebook output">    Source       SS   df       MS        F
+Regression 0.008021    4 0.002005 7.987478
+     Error 0.374319 1491 0.000251      NaN
+     Total 0.382340 1495      NaN      NaN</pre>
+</details>
+  </section>
+
+  <section id="comparison">
+    <h2>Why I kept one input</h2>
+    <p>Could the other three inputs still help as a group? I fit a second model with just the one-day return and an intercept, then compared the models’ squared errors on the same days.</p>
+    <span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>Y</mi><mi>i</mi></msub><mo>&#x0003D;</mo><msub><mi>&#x003B2;</mi><mn>0</mn></msub><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>1</mn></msub><mspace width="0.167em" /><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">n</mi></mrow><mrow><mi>i</mi></mrow></msub><mo>&#x0002B;</mo><msub><mi>&#x003B5;</mi><mi>i</mi></msub></mrow></math></span>
+    <table aria-label="Comparison of both regressions on 1,496 pairs">
+      <thead><tr><th>Measure</th><th>Four inputs</th><th>One input</th></tr></thead>
+      <tbody>
+        <tr><td>One-day slope</td><td>−0.1490</td><td>−0.1403</td></tr>
+        <tr><td>Squared error</td><td>0.374319</td><td>0.374811</td></tr>
+        <tr><td>R²</td><td>2.1%</td><td>2.0%</td></tr>
+        <tr class="focus-row"><td>Adjusted R²</td><td>1.8%</td><td>1.9%</td></tr>
+        <tr><td>AIC</td><td>−8,151</td><td>−8,155</td></tr>
+        <tr><td>BIC</td><td>−8,125</td><td>−8,145</td></tr>
+      </tbody>
+    </table>
+    <p>The partial F-test found little evidence that the three extra inputs improved the fit together (F = 0.6543, p = 0.580256). Removing them barely changed the slope. In the simpler model the next day’s fitted return was about 0.14% lower after a +1% day than after a flat day.</p>
+    <p>Adjusted R² accounts for the number of inputs and rose slightly when I removed three. The Akaike and Bayesian information criteria (AIC and BIC) also penalize extra parameters. Lower scores are better. Both favored the simpler model, especially BIC, which put a higher cost on each extra input here.</p>
+    <details class="math-note"><summary>Partial F-test formula and hypotheses</summary>
+      <p>Under H₀, β₂ = β₃ = β₄ = 0. Under H₁, at least one of those slopes differs from zero. The reduced model (R) leaves out <i>q</i> = 3 inputs. The full model (F) has five parameters, including the intercept.</p>
+      <span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>F</mi><mo>&#x0003D;</mo><mfrac><mrow><mo stretchy="false">&#x00028;</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mi>R</mi></msub><mo>&#x02212;</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mi>F</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>q</mi></mrow><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mi>F</mi></msub><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><msub><mi>p</mi><mi>F</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></mfrac></mrow></math></span>
+      <p>The numerator is the extra squared error per input removed. The denominator is the full model’s remaining squared error per degree of freedom. I used SciPy’s F distribution to calculate the p-value.</p>
+    </details>
+    <details class="notebook-cell" id="cell-4"><summary>View Python and output · cell 4</summary>
+<pre tabindex="0" aria-label="Python"><code># Reduced model
+X_reduced = X[['const', '1d_return']]
+model_reduced = sm.OLS(y, X_reduced).fit()
+print(model_reduced.summary())
+
+# Partial F-test
+SSE_R = np.sum(model_reduced.resid**2)
+SSE_F = np.sum(model.resid**2)
+q = 3
+
+from scipy import stats
+F_partial = ((SSE_R - SSE_F) / q) / (SSE_F / (n - p))
+p_value = 1 - stats.f.cdf(F_partial, q, n - p)
+
+print(f"\nPartial F-test")
+print(f"SSE_Reduced = {SSE_R:.6f}")
+print(f"SSE_Full    = {SSE_F:.6f}")
+print(f"Partial F   = {F_partial:.4f}")
+print(f"p-value     = {p_value:.6f}")</code></pre>
+<p class="file">Saved output</p>
+<pre class="output" tabindex="0" aria-label="Saved notebook output">                            OLS Regression Results
+==============================================================================
+Dep. Variable:         nextday_return   R-squared:                       0.020
+Model:                            OLS   Adj. R-squared:                  0.019
+Method:                 Least Squares   F-statistic:                     30.01
+Date:                Thu, 02 Apr 2026   Prob (F-statistic):           5.04e-08
+Time:                        23:18:37   Log-Likelihood:                 4079.6
+No. Observations:                1496   AIC:                            -8155.
+Df Residuals:                    1494   BIC:                            -8145.
+Df Model:                           1
+Covariance Type:            nonrobust
+==============================================================================
+                 coef    std err          t      P&gt;|t|      [0.025      0.975]
+------------------------------------------------------------------------------
+const          0.0010      0.000      2.331      0.020       0.000       0.002
+1d_return     -0.1403      0.026     -5.478      0.000      -0.191      -0.090
+==============================================================================
+Omnibus:                      210.441   Durbin-Watson:                   1.985
+Prob(Omnibus):                  0.000   Jarque-Bera (JB):             2304.159
+Skew:                          -0.224   Prob(JB):                         0.00
+Kurtosis:                       9.063   Cond. No.                         62.5
+==============================================================================
+
+Notes:
+[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.
+
+Partial F-test
+SSE_Reduced = 0.374811
+SSE_Full    = 0.374319
+Partial F   = 0.6543
+p-value     = 0.580256</pre>
+</details>
+  </section>
+
+  <section id="diagnostics">
+    <h2>Did the inputs overlap?</h2>
+    <p>The five-day return already includes the most recent day. I checked whether the overlap made it hard to estimate separate slopes. For each input I calculated a variance inflation factor (VIF), which measures how much the other inputs increase the variance of its estimated slope.</p>
+    <table aria-label="Variance inflation factors in the four-input model">
+      <thead><tr><th>Input</th><th>VIF</th></tr></thead>
+      <tbody>
+        <tr><td>One-day return</td><td>1.275215</td></tr>
+        <tr><td>Five-day return</td><td>1.224845</td></tr>
+        <tr><td>Ten-day volatility</td><td>1.018446</td></tr>
+        <tr><td>Volume change</td><td>1.066839</td></tr>
+      </tbody>
+    </table>
+    <span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mi>j</mi></msub><mo>&#x0003D;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>1</mn><mo>&#x02212;</mo><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup></mrow></mfrac></mrow></math></span>
+    <p>Here R² comes from estimating one input using the other three. All four values were close to 1 and well below the notebook’s warning level of 10. I found little sign that overlap was inflating the estimates’ uncertainty.</p>
+  </section>
+
+  <section class="diagnostic-plots" id="errors">
+    <div class="details">
+      <h2>Where the simpler model missed</h2>
+      <p>A residual is the actual return minus the model’s estimate. I checked whether the errors followed a pattern and whether a handful of unusual days pulled the fitted line toward them.</p>
+    </div>
+    <div class="plot-grid">
+      <figure>
+    <h3>Normal Q–Q plot</h3>
+    <svg viewBox="0 0 400 250" role="img" aria-label="Normal Q–Q plot. The dots bend away from the reference line at both ends. Large errors occurred more often than a normal distribution suggests.">
+      <text x="52" y="13">Standardized error</text>
+<path class="rule" d="M71.29 18V208"/><text text-anchor="middle" x="71.29" y="225">−3</text>
+<path class="rule" d="M119.53 18V208"/><text text-anchor="middle" x="119.53" y="225">−2</text>
+<path class="rule" d="M167.76 18V208"/><text text-anchor="middle" x="167.76" y="225">−1</text>
+<path class="rule" d="M216.00 18V208"/><text text-anchor="middle" x="216.00" y="225">0</text>
+<path class="rule" d="M264.24 18V208"/><text text-anchor="middle" x="264.24" y="225">1</text>
+<path class="rule" d="M312.47 18V208"/><text text-anchor="middle" x="312.47" y="225">2</text>
+<path class="rule" d="M360.71 18V208"/><text text-anchor="middle" x="360.71" y="225">3</text>
+<path class="rule" d="M52 208.00H380"/><text text-anchor="end" x="44" y="212.00">−8</text>
+<path class="rule" d="M52 160.50H380"/><text text-anchor="end" x="44" y="164.50">−4</text>
+<path class="rule" d="M52 113.00H380"/><text text-anchor="end" x="44" y="117.00">0</text>
+<path class="rule" d="M52 65.50H380"/><text text-anchor="end" x="44" y="69.50">4</text>
+<path class="rule" d="M52 18.00H380"/><text text-anchor="end" x="44" y="22.00">8</text>
+<text x="216" text-anchor="middle" y="247">Expected normal quantile</text>
+<path class="cloud" d="
+M61.3 194.6h.01M71.1 187.1h.01M77.2 167.6h.01M81.6 165.9h.01M85.2 153.6h.01M88.1 153.1h.01M90.6 152.3h.01M92.9 151.2h.01M94.9 150.7h.01M96.7 150.7h.01
+M98.3 149.6h.01M99.8 147.9h.01M101.3 147.8h.01M102.6 146.5h.01M103.8 144.7h.01M105 144.3h.01M106.1 143.7h.01M107.2 143.3h.01M108.2 143.1h.01M109.1 143h.01
+M110.1 142.9h.01M110.9 142.6h.01M111.8 142.6h.01M112.6 142.5h.01M113.4 142.1h.01M114.2 142h.01M114.9 141.3h.01M115.6 141.2h.01M116.3 141h.01M117 140.7h.01
+M117.6 140.7h.01M118.3 140.5h.01M118.9 139.9h.01M119.5 139.9h.01M120.1 139.7h.01M120.7 139h.01M121.2 138.6h.01M121.8 138.2h.01M122.3 138.1h.01M122.8 137.3h.01
+M123.4 137.2h.01M123.9 136.3h.01M124.4 136.2h.01M124.8 136.1h.01M125.3 136.1h.01M125.8 135.9h.01M126.3 135.8h.01M126.7 135.7h.01M127.1 135.5h.01M127.6 135.5h.01
+M128 135.2h.01M128.4 134.9h.01M128.9 134.7h.01M129.3 134.7h.01M129.7 134.6h.01M130.1 134.5h.01M130.5 134.3h.01M130.8 134.1h.01M131.2 134.1h.01M131.6 134h.01
+M132 134h.01M132.3 133.8h.01M132.7 133.7h.01M133.1 133.6h.01M133.4 133.4h.01M133.8 133.4h.01M134.1 133.3h.01M134.4 133.2h.01M134.8 133.1h.01M135.1 133h.01
+M135.4 133h.01M135.8 132.9h.01M136.1 132.9h.01M136.4 132.3h.01M136.7 132.3h.01M137 132.3h.01M137.3 132.3h.01M137.6 132.2h.01M137.9 132.1h.01M138.2 132.1h.01
+M138.5 132h.01M138.8 131.8h.01M139.1 131.7h.01M139.4 131h.01M139.7 131h.01M140 131h.01M140.2 130.9h.01M140.5 130.8h.01M140.8 130.8h.01M141.1 130.6h.01
+M141.3 130.6h.01M141.6 130.6h.01M141.9 130.5h.01M142.1 130.5h.01M142.4 130.4h.01M142.6 130.4h.01M142.9 130.4h.01M143.1 130.3h.01M143.4 130.3h.01M143.6 130.3h.01
+M143.9 130.3h.01M144.1 130.1h.01M144.4 129.8h.01M144.6 129.7h.01M144.9 129.7h.01M145.1 129.6h.01M145.3 129.6h.01M145.6 129.5h.01M145.8 129.3h.01M146 129.1h.01
+M146.3 129.1h.01M146.5 129.1h.01M146.7 129.1h.01M147 129.1h.01M147.2 129h.01M147.4 129h.01M147.6 129h.01M147.8 129h.01M148.1 129h.01M148.3 128.9h.01
+M148.5 128.8h.01M148.7 128.8h.01M148.9 128.7h.01M149.1 128.5h.01M149.3 128.5h.01M149.6 128.5h.01M149.8 128.5h.01M150 128.4h.01M150.2 128.4h.01M150.4 128.4h.01
+M150.6 128.4h.01M150.8 128.3h.01M151 128.2h.01M151.2 128.1h.01M151.4 128.1h.01M151.6 128.1h.01M151.8 128.1h.01M152 128h.01M152.2 128h.01M152.4 128h.01
+M152.6 127.9h.01M152.7 127.8h.01M152.9 127.8h.01M153.1 127.7h.01M153.3 127.6h.01M153.5 127.6h.01M153.7 127.4h.01M153.9 127.4h.01M154.1 127.2h.01M154.2 127.1h.01
+M154.4 127h.01M154.6 127h.01M154.8 127h.01M155 127h.01M155.1 126.9h.01M155.3 126.9h.01M155.5 126.8h.01M155.7 126.7h.01M155.9 126.5h.01M156 126.5h.01
+M156.2 126.2h.01M156.4 126.1h.01M156.6 126.1h.01M156.7 126h.01M156.9 126h.01M157.1 126h.01M157.2 125.9h.01M157.4 125.9h.01M157.6 125.8h.01M157.7 125.8h.01
+M157.9 125.8h.01M158.1 125.7h.01M158.2 125.6h.01M158.4 125.5h.01M158.6 125.5h.01M158.7 125.4h.01M158.9 125.4h.01M159.1 125.4h.01M159.2 125.4h.01M159.4 125.4h.01
+M159.5 125.4h.01M159.7 125.3h.01M159.9 125.3h.01M160 125.2h.01M160.2 125.2h.01M160.3 125.1h.01M160.5 125.1h.01M160.6 125.1h.01M160.8 125.1h.01M161 125.1h.01
+M161.1 125h.01M161.3 124.9h.01M161.4 124.9h.01M161.6 124.9h.01M161.7 124.9h.01M161.9 124.9h.01M162 124.8h.01M162.2 124.8h.01M162.3 124.8h.01M162.5 124.8h.01
+M162.6 124.7h.01M162.8 124.7h.01M162.9 124.6h.01M163.1 124.6h.01M163.2 124.5h.01M163.4 124.5h.01M163.5 124.4h.01M163.7 124.4h.01M163.8 124.3h.01M164 124.3h.01
+M164.1 124.3h.01M164.2 124.2h.01M164.4 124.2h.01M164.5 124.1h.01M164.7 124.1h.01M164.8 124h.01M165 124h.01M165.1 124h.01M165.2 123.9h.01M165.4 123.9h.01
+M165.5 123.9h.01M165.7 123.8h.01M165.8 123.8h.01M165.9 123.7h.01M166.1 123.6h.01M166.2 123.5h.01M166.3 123.4h.01M166.5 123.4h.01M166.6 123.3h.01M166.8 123.3h.01
+M166.9 123.2h.01M167 123.2h.01M167.2 123.2h.01M167.3 123.1h.01M167.4 123h.01M167.6 123h.01M167.7 122.9h.01M167.8 122.9h.01M168 122.9h.01M168.1 122.9h.01
+M168.2 122.9h.01M168.4 122.9h.01M168.5 122.9h.01M168.6 122.9h.01M168.8 122.9h.01M168.9 122.8h.01M169 122.8h.01M169.1 122.7h.01M169.3 122.6h.01M169.4 122.6h.01
+M169.5 122.6h.01M169.7 122.5h.01M169.8 122.5h.01M169.9 122.5h.01M170 122.5h.01M170.2 122.5h.01M170.3 122.5h.01M170.4 122.5h.01M170.5 122.4h.01M170.7 122.4h.01
+M170.8 122.4h.01M170.9 122.4h.01M171 122.4h.01M171.2 122.3h.01M171.3 122.2h.01M171.4 122.2h.01M171.5 122.1h.01M171.7 121.9h.01M171.8 121.9h.01M171.9 121.9h.01
+M172 121.9h.01M172.2 121.9h.01M172.3 121.9h.01M172.4 121.8h.01M172.5 121.7h.01M172.6 121.6h.01M172.8 121.5h.01M172.9 121.5h.01M173 121.5h.01M173.1 121.5h.01
+M173.2 121.4h.01M173.4 121.4h.01M173.5 121.4h.01M173.6 121.3h.01M173.7 121.3h.01M173.8 121.2h.01M174 121.1h.01M174.1 121.1h.01M174.2 121h.01M174.3 121h.01
+M174.4 121h.01M174.5 121h.01M174.7 121h.01M174.8 120.9h.01M174.9 120.9h.01M175 120.9h.01M175.1 120.8h.01M175.2 120.8h.01M175.4 120.7h.01M175.5 120.6h.01
+M175.6 120.5h.01M175.7 120.5h.01M175.8 120.5h.01M175.9 120.5h.01M176 120.5h.01M176.2 120.4h.01M176.3 120.4h.01M176.4 120.4h.01M176.5 120.3h.01M176.6 120.3h.01
+M176.7 120.2h.01M176.8 120.2h.01M176.9 120.2h.01M177.1 120.2h.01M177.2 120.2h.01M177.3 120.1h.01M177.4 120.1h.01M177.5 120h.01M177.6 120h.01M177.7 120h.01
+M177.8 120h.01M177.9 120h.01M178.1 119.9h.01M178.2 119.9h.01M178.3 119.9h.01M178.4 119.9h.01M178.5 119.9h.01M178.6 119.9h.01M178.7 119.8h.01M178.8 119.8h.01
+M178.9 119.8h.01M179 119.7h.01M179.2 119.7h.01M179.3 119.7h.01M179.4 119.6h.01M179.5 119.6h.01M179.6 119.6h.01M179.7 119.6h.01M179.8 119.6h.01M179.9 119.6h.01
+M180 119.6h.01M180.1 119.5h.01M180.2 119.5h.01M180.3 119.5h.01M180.4 119.5h.01M180.5 119.5h.01M180.6 119.4h.01M180.8 119.4h.01M180.9 119.4h.01M181 119.4h.01
+M181.1 119.4h.01M181.2 119.4h.01M181.3 119.4h.01M181.4 119.3h.01M181.5 119.2h.01M181.6 119.2h.01M181.7 119.2h.01M181.8 119.1h.01M181.9 119.1h.01M182 119.1h.01
+M182.1 119h.01M182.2 119h.01M182.3 118.9h.01M182.4 118.9h.01M182.5 118.9h.01M182.6 118.8h.01M182.7 118.8h.01M182.8 118.7h.01M182.9 118.7h.01M183 118.7h.01
+M183.1 118.6h.01M183.2 118.6h.01M183.3 118.6h.01M183.4 118.6h.01M183.5 118.6h.01M183.6 118.6h.01M183.7 118.5h.01M183.8 118.5h.01M183.9 118.5h.01M184 118.5h.01
+M184.1 118.5h.01M184.2 118.5h.01M184.3 118.4h.01M184.4 118.4h.01M184.5 118.4h.01M184.6 118.4h.01M184.7 118.4h.01M184.8 118.4h.01M184.9 118.4h.01M185 118.4h.01
+M185.1 118.4h.01M185.2 118.3h.01M185.3 118.3h.01M185.4 118.3h.01M185.5 118.3h.01M185.6 118.3h.01M185.7 118.3h.01M185.8 118.3h.01M185.9 118.2h.01M186 118.2h.01
+M186.1 118.2h.01M186.2 118.1h.01M186.3 118.1h.01M186.4 118.1h.01M186.5 118.1h.01M186.6 118.1h.01M186.7 118h.01M186.8 118h.01M186.9 118h.01M187 118h.01
+M187.1 118h.01M187.2 118h.01M187.3 117.9h.01M187.4 117.9h.01M187.5 117.8h.01M187.6 117.8h.01M187.7 117.8h.01M187.8 117.7h.01M187.9 117.7h.01M188 117.7h.01
+M188.1 117.6h.01M188.2 117.6h.01M188.3 117.6h.01M188.3 117.6h.01M188.4 117.6h.01M188.5 117.5h.01M188.6 117.5h.01M188.7 117.5h.01M188.8 117.5h.01M188.9 117.5h.01
+M189 117.5h.01M189.1 117.4h.01M189.2 117.4h.01M189.3 117.4h.01M189.4 117.4h.01M189.5 117.4h.01M189.6 117.4h.01M189.7 117.4h.01M189.8 117.3h.01M189.9 117.3h.01
+M190 117.3h.01M190 117.3h.01M190.1 117.3h.01M190.2 117.2h.01M190.3 117.2h.01M190.4 117.2h.01M190.5 117.2h.01M190.6 117.1h.01M190.7 117.1h.01M190.8 117.1h.01
+M190.9 117.1h.01M191 117.1h.01M191.1 117.1h.01M191.2 117.1h.01M191.3 117.1h.01M191.3 117.1h.01M191.4 117h.01M191.5 117h.01M191.6 117h.01M191.7 117h.01
+M191.8 117h.01M191.9 117h.01M192 117h.01M192.1 116.9h.01M192.2 116.9h.01M192.3 116.9h.01M192.3 116.9h.01M192.4 116.8h.01M192.5 116.8h.01M192.6 116.8h.01
+M192.7 116.8h.01M192.8 116.7h.01M192.9 116.7h.01M193 116.7h.01M193.1 116.6h.01M193.2 116.6h.01M193.3 116.6h.01M193.3 116.6h.01M193.4 116.6h.01M193.5 116.6h.01
+M193.6 116.5h.01M193.7 116.5h.01M193.8 116.5h.01M193.9 116.5h.01M194 116.5h.01M194.1 116.5h.01M194.2 116.4h.01M194.2 116.4h.01M194.3 116.4h.01M194.4 116.4h.01
+M194.5 116.3h.01M194.6 116.3h.01M194.7 116.3h.01M194.8 116.3h.01M194.9 116.3h.01M195 116.3h.01M195 116.2h.01M195.1 116.2h.01M195.2 116.2h.01M195.3 116.2h.01
+M195.4 116.1h.01M195.5 116.1h.01M195.6 116.1h.01M195.7 116.1h.01M195.8 116h.01M195.8 116h.01M195.9 116h.01M196 116h.01M196.1 116h.01M196.2 115.9h.01
+M196.3 115.9h.01M196.4 115.9h.01M196.5 115.9h.01M196.5 115.8h.01M196.6 115.8h.01M196.7 115.8h.01M196.8 115.8h.01M196.9 115.7h.01M197 115.7h.01M197.1 115.6h.01
+M197.2 115.6h.01M197.2 115.6h.01M197.3 115.6h.01M197.4 115.6h.01M197.5 115.6h.01M197.6 115.6h.01M197.7 115.5h.01M197.8 115.5h.01M197.9 115.5h.01M197.9 115.5h.01
+M198 115.5h.01M198.1 115.5h.01M198.2 115.5h.01M198.3 115.5h.01M198.4 115.5h.01M198.5 115.4h.01M198.5 115.4h.01M198.6 115.4h.01M198.7 115.4h.01M198.8 115.4h.01
+M198.9 115.4h.01M199 115.4h.01M199.1 115.4h.01M199.1 115.3h.01M199.2 115.3h.01M199.3 115.3h.01M199.4 115.3h.01M199.5 115.2h.01M199.6 115.2h.01M199.7 115.2h.01
+M199.7 115.1h.01M199.8 115.1h.01M199.9 115h.01M200 115h.01M200.1 115h.01M200.2 115h.01M200.3 115h.01M200.3 115h.01M200.4 115h.01M200.5 115h.01
+M200.6 115h.01M200.7 115h.01M200.8 115h.01M200.9 114.9h.01M200.9 114.9h.01M201 114.9h.01M201.1 114.9h.01M201.2 114.9h.01M201.3 114.8h.01M201.4 114.8h.01
+M201.4 114.8h.01M201.5 114.7h.01M201.6 114.7h.01M201.7 114.7h.01M201.8 114.7h.01M201.9 114.7h.01M202 114.6h.01M202 114.6h.01M202.1 114.6h.01M202.2 114.6h.01
+M202.3 114.6h.01M202.4 114.5h.01M202.5 114.5h.01M202.5 114.5h.01M202.6 114.5h.01M202.7 114.5h.01M202.8 114.5h.01M202.9 114.5h.01M203 114.4h.01M203 114.4h.01
+M203.1 114.4h.01M203.2 114.4h.01M203.3 114.4h.01M203.4 114.4h.01M203.5 114.3h.01M203.5 114.3h.01M203.6 114.3h.01M203.7 114.3h.01M203.8 114.3h.01M203.9 114.2h.01
+M204 114.2h.01M204 114.2h.01M204.1 114.2h.01M204.2 114.2h.01M204.3 114.2h.01M204.4 114.2h.01M204.5 114.2h.01M204.5 114.1h.01M204.6 114.1h.01M204.7 114.1h.01
+M204.8 114.1h.01M204.9 114.1h.01M205 114.1h.01M205 114.1h.01M205.1 114.1h.01M205.2 114.1h.01M205.3 114h.01M205.4 114h.01M205.5 114h.01M205.5 114h.01
+M205.6 113.9h.01M205.7 113.9h.01M205.8 113.9h.01M205.9 113.9h.01M206 113.9h.01M206 113.9h.01M206.1 113.9h.01M206.2 113.9h.01M206.3 113.8h.01M206.4 113.8h.01
+M206.4 113.8h.01M206.5 113.8h.01M206.6 113.8h.01M206.7 113.8h.01M206.8 113.8h.01M206.9 113.8h.01M206.9 113.7h.01M207 113.7h.01M207.1 113.7h.01M207.2 113.7h.01
+M207.3 113.7h.01M207.4 113.7h.01M207.4 113.6h.01M207.5 113.6h.01M207.6 113.6h.01M207.7 113.6h.01M207.8 113.6h.01M207.8 113.6h.01M207.9 113.6h.01M208 113.6h.01
+M208.1 113.6h.01M208.2 113.6h.01M208.3 113.6h.01M208.3 113.5h.01M208.4 113.5h.01M208.5 113.5h.01M208.6 113.5h.01M208.7 113.5h.01M208.7 113.5h.01M208.8 113.5h.01
+M208.9 113.5h.01M209 113.5h.01M209.1 113.5h.01M209.2 113.5h.01M209.2 113.4h.01M209.3 113.4h.01M209.4 113.4h.01M209.5 113.4h.01M209.6 113.4h.01M209.6 113.4h.01
+M209.7 113.4h.01M209.8 113.3h.01M209.9 113.3h.01M210 113.3h.01M210 113.3h.01M210.1 113.3h.01M210.2 113.2h.01M210.3 113.2h.01M210.4 113.2h.01M210.5 113.2h.01
+M210.5 113.2h.01M210.6 113.2h.01M210.7 113.1h.01M210.8 113.1h.01M210.9 113.1h.01M210.9 113.1h.01M211 113.1h.01M211.1 113.1h.01M211.2 113.1h.01M211.3 113.1h.01
+M211.3 113.1h.01M211.4 113.1h.01M211.5 113h.01M211.6 113h.01M211.7 113h.01M211.8 113h.01M211.8 113h.01M211.9 113h.01M212 113h.01M212.1 113h.01
+M212.2 113h.01M212.2 112.9h.01M212.3 112.9h.01M212.4 112.9h.01M212.5 112.9h.01M212.6 112.9h.01M212.6 112.9h.01M212.7 112.8h.01M212.8 112.8h.01M212.9 112.8h.01
+M213 112.8h.01M213.1 112.8h.01M213.1 112.8h.01M213.2 112.8h.01M213.3 112.8h.01M213.4 112.8h.01M213.5 112.7h.01M213.5 112.7h.01M213.6 112.7h.01M213.7 112.7h.01
+M213.8 112.6h.01M213.9 112.6h.01M213.9 112.6h.01M214 112.6h.01M214.1 112.6h.01M214.2 112.5h.01M214.3 112.5h.01M214.3 112.5h.01M214.4 112.5h.01M214.5 112.5h.01
+M214.6 112.5h.01M214.7 112.4h.01M214.7 112.4h.01M214.8 112.4h.01M214.9 112.4h.01M215 112.4h.01M215.1 112.4h.01M215.2 112.4h.01M215.2 112.4h.01M215.3 112.4h.01
+M215.4 112.3h.01M215.5 112.3h.01M215.6 112.3h.01M215.6 112.3h.01M215.7 112.3h.01M215.8 112.3h.01M215.9 112.3h.01M216 112.3h.01M216 112.3h.01M216.1 112.3h.01
+M216.2 112.3h.01M216.3 112.2h.01M216.4 112.2h.01M216.4 112.2h.01M216.5 112.2h.01M216.6 112.2h.01M216.7 112.2h.01M216.8 112.2h.01M216.8 112.2h.01M216.9 112.2h.01
+M217 112.2h.01M217.1 112.1h.01M217.2 112.1h.01M217.3 112.1h.01M217.3 112.1h.01M217.4 112.1h.01M217.5 112.1h.01M217.6 112h.01M217.7 112h.01M217.7 112h.01
+M217.8 112h.01M217.9 112h.01M218 112h.01M218.1 112h.01M218.1 112h.01M218.2 112h.01M218.3 112h.01M218.4 111.9h.01M218.5 111.9h.01M218.5 111.9h.01
+M218.6 111.9h.01M218.7 111.9h.01M218.8 111.8h.01M218.9 111.8h.01M218.9 111.8h.01M219 111.8h.01M219.1 111.8h.01M219.2 111.8h.01M219.3 111.7h.01M219.4 111.7h.01
+M219.4 111.7h.01M219.5 111.7h.01M219.6 111.7h.01M219.7 111.7h.01M219.8 111.7h.01M219.8 111.7h.01M219.9 111.7h.01M220 111.7h.01M220.1 111.7h.01M220.2 111.6h.01
+M220.2 111.6h.01M220.3 111.6h.01M220.4 111.6h.01M220.5 111.6h.01M220.6 111.6h.01M220.7 111.6h.01M220.7 111.6h.01M220.8 111.6h.01M220.9 111.6h.01M221 111.6h.01
+M221.1 111.6h.01M221.1 111.5h.01M221.2 111.5h.01M221.3 111.5h.01M221.4 111.5h.01M221.5 111.5h.01M221.5 111.5h.01M221.6 111.4h.01M221.7 111.4h.01M221.8 111.4h.01
+M221.9 111.4h.01M222 111.4h.01M222 111.4h.01M222.1 111.4h.01M222.2 111.4h.01M222.3 111.3h.01M222.4 111.3h.01M222.4 111.3h.01M222.5 111.3h.01M222.6 111.2h.01
+M222.7 111.2h.01M222.8 111.2h.01M222.8 111.2h.01M222.9 111.2h.01M223 111.2h.01M223.1 111.2h.01M223.2 111.2h.01M223.3 111.2h.01M223.3 111.1h.01M223.4 111.1h.01
+M223.5 111.1h.01M223.6 111.1h.01M223.7 111.1h.01M223.7 111.1h.01M223.8 111.1h.01M223.9 111.1h.01M224 111.1h.01M224.1 111.1h.01M224.2 111.1h.01M224.2 111h.01
+M224.3 111h.01M224.4 111h.01M224.5 111h.01M224.6 111h.01M224.6 111h.01M224.7 111h.01M224.8 110.9h.01M224.9 110.9h.01M225 110.9h.01M225.1 110.9h.01
+M225.1 110.9h.01M225.2 110.9h.01M225.3 110.9h.01M225.4 110.9h.01M225.5 110.9h.01M225.6 110.9h.01M225.6 110.8h.01M225.7 110.8h.01M225.8 110.8h.01M225.9 110.8h.01
+M226 110.8h.01M226 110.8h.01M226.1 110.8h.01M226.2 110.8h.01M226.3 110.8h.01M226.4 110.7h.01M226.5 110.7h.01M226.5 110.7h.01M226.6 110.7h.01M226.7 110.7h.01
+M226.8 110.6h.01M226.9 110.6h.01M227 110.6h.01M227 110.6h.01M227.1 110.6h.01M227.2 110.5h.01M227.3 110.5h.01M227.4 110.5h.01M227.5 110.5h.01M227.5 110.5h.01
+M227.6 110.5h.01M227.7 110.4h.01M227.8 110.4h.01M227.9 110.4h.01M228 110.4h.01M228 110.3h.01M228.1 110.3h.01M228.2 110.3h.01M228.3 110.3h.01M228.4 110.3h.01
+M228.5 110.3h.01M228.5 110.2h.01M228.6 110.2h.01M228.7 110.2h.01M228.8 110.2h.01M228.9 110.2h.01M229 110.2h.01M229 110.1h.01M229.1 110.1h.01M229.2 110.1h.01
+M229.3 110.1h.01M229.4 110.1h.01M229.5 110.1h.01M229.5 110.1h.01M229.6 110.1h.01M229.7 110.1h.01M229.8 110.1h.01M229.9 110h.01M230 110h.01M230 109.9h.01
+M230.1 109.9h.01M230.2 109.9h.01M230.3 109.9h.01M230.4 109.9h.01M230.5 109.9h.01M230.6 109.9h.01M230.6 109.9h.01M230.7 109.9h.01M230.8 109.9h.01M230.9 109.9h.01
+M231 109.9h.01M231.1 109.8h.01M231.1 109.8h.01M231.2 109.8h.01M231.3 109.8h.01M231.4 109.8h.01M231.5 109.7h.01M231.6 109.7h.01M231.7 109.7h.01M231.7 109.7h.01
+M231.8 109.7h.01M231.9 109.7h.01M232 109.7h.01M232.1 109.6h.01M232.2 109.6h.01M232.3 109.6h.01M232.3 109.6h.01M232.4 109.6h.01M232.5 109.5h.01M232.6 109.5h.01
+M232.7 109.5h.01M232.8 109.5h.01M232.9 109.5h.01M232.9 109.5h.01M233 109.5h.01M233.1 109.4h.01M233.2 109.4h.01M233.3 109.4h.01M233.4 109.4h.01M233.5 109.3h.01
+M233.5 109.3h.01M233.6 109.3h.01M233.7 109.3h.01M233.8 109.3h.01M233.9 109.3h.01M234 109.2h.01M234.1 109.2h.01M234.1 109.2h.01M234.2 109.2h.01M234.3 109.2h.01
+M234.4 109.1h.01M234.5 109.1h.01M234.6 109.1h.01M234.7 109.1h.01M234.8 109h.01M234.8 109h.01M234.9 109h.01M235 109h.01M235.1 109h.01M235.2 109h.01
+M235.3 109h.01M235.4 109h.01M235.5 108.9h.01M235.5 108.9h.01M235.6 108.9h.01M235.7 108.9h.01M235.8 108.9h.01M235.9 108.9h.01M236 108.8h.01M236.1 108.8h.01
+M236.2 108.8h.01M236.2 108.8h.01M236.3 108.8h.01M236.4 108.8h.01M236.5 108.7h.01M236.6 108.7h.01M236.7 108.7h.01M236.8 108.7h.01M236.9 108.7h.01M237 108.6h.01
+M237 108.6h.01M237.1 108.6h.01M237.2 108.6h.01M237.3 108.6h.01M237.4 108.5h.01M237.5 108.5h.01M237.6 108.5h.01M237.7 108.5h.01M237.8 108.5h.01M237.8 108.5h.01
+M237.9 108.5h.01M238 108.5h.01M238.1 108.5h.01M238.2 108.5h.01M238.3 108.4h.01M238.4 108.4h.01M238.5 108.4h.01M238.6 108.4h.01M238.7 108.4h.01M238.7 108.4h.01
+M238.8 108.4h.01M238.9 108.4h.01M239 108.4h.01M239.1 108.3h.01M239.2 108.3h.01M239.3 108.3h.01M239.4 108.3h.01M239.5 108.3h.01M239.6 108.2h.01M239.7 108.2h.01
+M239.7 108.1h.01M239.8 108.1h.01M239.9 108.1h.01M240 108.1h.01M240.1 108.1h.01M240.2 108h.01M240.3 108h.01M240.4 108h.01M240.5 108h.01M240.6 108h.01
+M240.7 108h.01M240.7 107.9h.01M240.8 107.9h.01M240.9 107.9h.01M241 107.9h.01M241.1 107.9h.01M241.2 107.9h.01M241.3 107.8h.01M241.4 107.8h.01M241.5 107.8h.01
+M241.6 107.8h.01M241.7 107.8h.01M241.8 107.8h.01M241.9 107.7h.01M242 107.7h.01M242 107.7h.01M242.1 107.7h.01M242.2 107.7h.01M242.3 107.6h.01M242.4 107.6h.01
+M242.5 107.6h.01M242.6 107.6h.01M242.7 107.6h.01M242.8 107.5h.01M242.9 107.5h.01M243 107.5h.01M243.1 107.5h.01M243.2 107.5h.01M243.3 107.5h.01M243.4 107.4h.01
+M243.5 107.4h.01M243.6 107.4h.01M243.7 107.4h.01M243.7 107.3h.01M243.8 107.3h.01M243.9 107.3h.01M244 107.3h.01M244.1 107.3h.01M244.2 107.2h.01M244.3 107.2h.01
+M244.4 107.2h.01M244.5 107.2h.01M244.6 107.2h.01M244.7 107.2h.01M244.8 107.2h.01M244.9 107.2h.01M245 107.2h.01M245.1 107.2h.01M245.2 107.2h.01M245.3 107.2h.01
+M245.4 107.1h.01M245.5 107.1h.01M245.6 107.1h.01M245.7 107.1h.01M245.8 107.1h.01M245.9 107.1h.01M246 107.1h.01M246.1 107.1h.01M246.2 107.1h.01M246.3 107h.01
+M246.4 107h.01M246.5 106.9h.01M246.6 106.9h.01M246.7 106.9h.01M246.8 106.9h.01M246.9 106.9h.01M247 106.9h.01M247.1 106.9h.01M247.2 106.9h.01M247.3 106.8h.01
+M247.4 106.8h.01M247.5 106.8h.01M247.6 106.8h.01M247.7 106.8h.01M247.8 106.8h.01M247.9 106.7h.01M248 106.7h.01M248.1 106.7h.01M248.2 106.7h.01M248.3 106.7h.01
+M248.4 106.7h.01M248.5 106.6h.01M248.6 106.6h.01M248.7 106.6h.01M248.8 106.6h.01M248.9 106.6h.01M249 106.6h.01M249.1 106.5h.01M249.2 106.5h.01M249.3 106.5h.01
+M249.4 106.5h.01M249.5 106.5h.01M249.6 106.5h.01M249.7 106.4h.01M249.8 106.4h.01M249.9 106.4h.01M250 106.4h.01M250.1 106.4h.01M250.2 106.4h.01M250.3 106.4h.01
+M250.4 106.4h.01M250.5 106.3h.01M250.6 106.3h.01M250.7 106.3h.01M250.8 106.3h.01M250.9 106.3h.01M251 106.2h.01M251.1 106.2h.01M251.2 106.2h.01M251.4 106.2h.01
+M251.5 106.2h.01M251.6 106.2h.01M251.7 106.2h.01M251.8 106.2h.01M251.9 106.1h.01M252 106.1h.01M252.1 106.1h.01M252.2 106.1h.01M252.3 106.1h.01M252.4 106.1h.01
+M252.5 106.1h.01M252.6 106h.01M252.7 106h.01M252.8 106h.01M253 106h.01M253.1 106h.01M253.2 105.9h.01M253.3 105.9h.01M253.4 105.9h.01M253.5 105.9h.01
+M253.6 105.8h.01M253.7 105.8h.01M253.8 105.8h.01M253.9 105.8h.01M254.1 105.7h.01M254.2 105.7h.01M254.3 105.7h.01M254.4 105.7h.01M254.5 105.7h.01M254.6 105.6h.01
+M254.7 105.6h.01M254.8 105.6h.01M254.9 105.6h.01M255.1 105.6h.01M255.2 105.5h.01M255.3 105.5h.01M255.4 105.5h.01M255.5 105.5h.01M255.6 105.5h.01M255.7 105.5h.01
+M255.8 105.5h.01M256 105.5h.01M256.1 105.4h.01M256.2 105.4h.01M256.3 105.4h.01M256.4 105.4h.01M256.5 105.3h.01M256.6 105.3h.01M256.8 105.3h.01M256.9 105.3h.01
+M257 105.3h.01M257.1 105.2h.01M257.2 105.2h.01M257.3 105.1h.01M257.5 105.1h.01M257.6 105.1h.01M257.7 105.1h.01M257.8 105.1h.01M257.9 105h.01M258 105h.01
+M258.2 105h.01M258.3 104.9h.01M258.4 104.9h.01M258.5 104.9h.01M258.6 104.9h.01M258.8 104.8h.01M258.9 104.8h.01M259 104.8h.01M259.1 104.8h.01M259.2 104.8h.01
+M259.4 104.7h.01M259.5 104.7h.01M259.6 104.7h.01M259.7 104.7h.01M259.8 104.7h.01M260 104.7h.01M260.1 104.6h.01M260.2 104.6h.01M260.3 104.6h.01M260.5 104.6h.01
+M260.6 104.6h.01M260.7 104.6h.01M260.8 104.6h.01M261 104.6h.01M261.1 104.6h.01M261.2 104.5h.01M261.3 104.5h.01M261.5 104.4h.01M261.6 104.4h.01M261.7 104.3h.01
+M261.8 104.3h.01M262 104.3h.01M262.1 104.3h.01M262.2 104.3h.01M262.3 104.3h.01M262.5 104.2h.01M262.6 104.1h.01M262.7 104.1h.01M262.9 104.1h.01M263 104.1h.01
+M263.1 104h.01M263.2 104h.01M263.4 104h.01M263.5 104h.01M263.6 104h.01M263.8 104h.01M263.9 103.9h.01M264 103.9h.01M264.2 103.8h.01M264.3 103.8h.01
+M264.4 103.8h.01M264.6 103.7h.01M264.7 103.7h.01M264.8 103.7h.01M265 103.7h.01M265.1 103.6h.01M265.2 103.6h.01M265.4 103.6h.01M265.5 103.6h.01M265.7 103.5h.01
+M265.8 103.5h.01M265.9 103.5h.01M266.1 103.4h.01M266.2 103.4h.01M266.3 103.4h.01M266.5 103.4h.01M266.6 103.3h.01M266.8 103.2h.01M266.9 103.2h.01M267 103h.01
+M267.2 103h.01M267.3 103h.01M267.5 103h.01M267.6 102.9h.01M267.8 102.9h.01M267.9 102.9h.01M268 102.9h.01M268.2 102.8h.01M268.3 102.7h.01M268.5 102.7h.01
+M268.6 102.7h.01M268.8 102.7h.01M268.9 102.6h.01M269.1 102.6h.01M269.2 102.6h.01M269.4 102.6h.01M269.5 102.5h.01M269.7 102.5h.01M269.8 102.4h.01M270 102.4h.01
+M270.1 102.4h.01M270.3 102.4h.01M270.4 102.4h.01M270.6 102.2h.01M270.7 102.2h.01M270.9 102.2h.01M271 102.1h.01M271.2 102.1h.01M271.4 102.1h.01M271.5 102.1h.01
+M271.7 102h.01M271.8 102h.01M272 101.9h.01M272.1 101.8h.01M272.3 101.8h.01M272.5 101.7h.01M272.6 101.7h.01M272.8 101.7h.01M272.9 101.7h.01M273.1 101.6h.01
+M273.3 101.6h.01M273.4 101.5h.01M273.6 101.5h.01M273.8 101.5h.01M273.9 101.5h.01M274.1 101.5h.01M274.3 101.4h.01M274.4 101.4h.01M274.6 101.3h.01M274.8 101.3h.01
+M274.9 101.3h.01M275.1 101.3h.01M275.3 101.2h.01M275.4 101.2h.01M275.6 101.2h.01M275.8 101.1h.01M276 100.7h.01M276.1 100.7h.01M276.3 100.6h.01M276.5 100.6h.01
+M276.7 100.6h.01M276.9 100.5h.01M277 100.5h.01M277.2 100.3h.01M277.4 100.2h.01M277.6 100.2h.01M277.8 100.2h.01M277.9 100.2h.01M278.1 100.1h.01M278.3 100h.01
+M278.5 99.9h.01M278.7 99.8h.01M278.9 99.8h.01M279.1 99.7h.01M279.3 99.7h.01M279.4 99.7h.01M279.6 99.6h.01M279.8 99.6h.01M280 99.5h.01M280.2 99.4h.01
+M280.4 99.3h.01M280.6 99.3h.01M280.8 99.3h.01M281 99.3h.01M281.2 99.3h.01M281.4 99.2h.01M281.6 99.2h.01M281.8 99.1h.01M282 99.1h.01M282.2 99.1h.01
+M282.4 99.1h.01M282.7 99.1h.01M282.9 99h.01M283.1 99h.01M283.3 98.9h.01M283.5 98.9h.01M283.7 98.8h.01M283.9 98.8h.01M284.2 98.6h.01M284.4 98.6h.01
+M284.6 98.6h.01M284.8 98.5h.01M285 98.5h.01M285.3 98.3h.01M285.5 98.3h.01M285.7 98.1h.01M286 98.1h.01M286.2 98h.01M286.4 98h.01M286.7 97.9h.01
+M286.9 97.9h.01M287.1 97.9h.01M287.4 97.8h.01M287.6 97.7h.01M287.9 97.7h.01M288.1 97.5h.01M288.4 97.5h.01M288.6 97.4h.01M288.9 97.3h.01M289.1 97.3h.01
+M289.4 97.2h.01M289.6 97.1h.01M289.9 97h.01M290.1 97h.01M290.4 97h.01M290.7 97h.01M290.9 96.9h.01M291.2 96.9h.01M291.5 96.9h.01M291.8 96.9h.01
+M292 96.8h.01M292.3 96.8h.01M292.6 96.8h.01M292.9 96.7h.01M293.2 96.7h.01M293.5 96.7h.01M293.8 96.6h.01M294.1 96.6h.01M294.4 96.6h.01M294.7 96.5h.01
+M295 96.5h.01M295.3 96.3h.01M295.6 96.2h.01M295.9 96.1h.01M296.2 96h.01M296.6 95.8h.01M296.9 95.7h.01M297.2 95.7h.01M297.6 95.5h.01M297.9 95.3h.01
+M298.2 95.2h.01M298.6 95h.01M298.9 94.9h.01M299.3 94.9h.01M299.7 94.8h.01M300 94.7h.01M300.4 94.7h.01M300.8 94.7h.01M301.2 94.6h.01M301.5 94.2h.01
+M301.9 94.2h.01M302.3 94h.01M302.7 94h.01M303.1 93.9h.01M303.6 93.7h.01M304 93.6h.01M304.4 93.5h.01M304.9 93.4h.01M305.3 93h.01M305.7 92.7h.01
+M306.2 92.7h.01M306.7 92.3h.01M307.2 92.2h.01M307.6 92.2h.01M308.1 92.1h.01M308.6 92.1h.01M309.2 92h.01M309.7 92h.01M310.2 91.9h.01M310.8 91.5h.01
+M311.3 91.5h.01M311.9 91.3h.01M312.5 91.2h.01M313.1 90.7h.01M313.7 90.3h.01M314.4 90.2h.01M315 90.1h.01M315.7 89.5h.01M316.4 89.1h.01M317.1 89h.01
+M317.8 88.2h.01M318.6 87.7h.01M319.4 87.2h.01M320.2 87.2h.01M321.1 87.1h.01M321.9 86.5h.01M322.9 86.4h.01M323.8 86.3h.01M324.8 86.2h.01M325.9 85.8h.01
+M327 84.6h.01M328.2 84.1h.01M329.4 83.2h.01M330.7 82.6h.01M332.2 80.3h.01M333.7 80.2h.01M335.3 80h.01M337.1 78.4h.01M339.1 75h.01M341.4 74.9h.01
+M343.9 69.4h.01M346.8 61.6h.01M350.4 60.8h.01M354.8 59.8h.01M360.9 55.6h.01M370.7 25.6h.01"/>
+<path class="guide" d="M52.00 153.38L380.00 72.62"/>
+</svg>
+    <figcaption>The dots bend away from the reference line at both ends. Large errors occurred more often than a normal distribution suggests.</figcaption>
+  </figure>
+<figure>
+    <h3>Residuals vs. fitted returns</h3>
+    <svg viewBox="0 0 400 250" role="img" aria-label="Residuals vs. fitted returns. Most errors cluster around zero. I saw no clear curve, though several days fell far from the line.">
+      <text x="52" y="13">Error</text>
+<path class="rule" d="M78.59 18V208"/><text text-anchor="middle" x="78.59" y="225">−1.5%</text>
+<path class="rule" d="M145.08 18V208"/><text text-anchor="middle" x="145.08" y="225">−0.75%</text>
+<path class="rule" d="M211.57 18V208"/><text text-anchor="middle" x="211.57" y="225">0</text>
+<path class="rule" d="M278.05 18V208"/><text text-anchor="middle" x="278.05" y="225">0.75%</text>
+<path class="rule" d="M344.54 18V208"/><text text-anchor="middle" x="344.54" y="225">1.5%</text>
+<path class="rule" d="M52 208.00H380"/><text text-anchor="end" x="44" y="212.00">−12%</text>
+<path class="rule" d="M52 160.50H380"/><text text-anchor="end" x="44" y="164.50">−6%</text>
+<path class="rule" d="M52 113.00H380"/><text text-anchor="end" x="44" y="117.00">0</text>
+<path class="rule" d="M52 65.50H380"/><text text-anchor="end" x="44" y="69.50">6%</text>
+<path class="rule" d="M52 18.00H380"/><text text-anchor="end" x="44" y="22.00">12%</text>
+<text x="216" text-anchor="middle" y="247">Fitted next-day return</text>
+<path class="cloud" d="
+M208.1 108.8h.01M213.9 113.6h.01M220.6 111.7h.01M216.8 110.9h.01M216 120.1h.01M230.5 131h.01M245.7 103.9h.01M200.9 110.8h.01M218 110.8h.01M215.6 125.9h.01
+M239.8 103.6h.01M201.2 94h.01M191.6 108.6h.01M215.9 106.6h.01M209.3 116.2h.01M225.4 104.7h.01M205 112.3h.01M219.8 106h.01M207.9 113.7h.01M221.6 111.6h.01
+M216.5 113.1h.01M219.6 106.1h.01M208.1 120h.01M231.6 130h.01M243.9 146.4h.01M268 139.6h.01M253.9 112.7h.01M213.6 152.8h.01M282.3 118.7h.01M219.1 72.8h.01
+M155.9 133.4h.01M259.9 84.3h.01M168.1 133.2h.01M257.8 130.5h.01M241 170.6h.01M306.4 78.4h.01M152.3 142.2h.01M274.2 191.2h.01M334.1 56.9h.01M114.7 199.2h.01
+M369 67h.01M125.7 129.4h.01M257.9 112.4h.01M212.6 144.1h.01M268.8 117.5h.01M219.1 52.4h.01M123.7 111h.01M229.3 72.9h.01M154.5 135.1h.01M262.8 88.8h.01
+M174.8 116.5h.01M230.7 148.3h.01M272.9 102.4h.01M194.8 122.7h.01M237.7 58.7h.01M131.1 106.1h.01M220.5 97h.01M193.6 110.3h.01M218.2 105h.01M206.6 78.1h.01
+M165.9 118h.01M234.3 100.6h.01M197.4 104.2h.01M208.1 122.1h.01M234.8 144.3h.01M265.9 94.4h.01M183.1 112.1h.01M222.7 101.5h.01M200.4 105.6h.01M210 127.8h.01
+M243.5 87.8h.01M175.9 110.1h.01M220.6 136.1h.01M255.1 107.7h.01M205.5 103.5h.01M205.9 107.6h.01M212.4 102.9h.01M204 101.5h.01M203 105.2h.01M208.9 129.3h.01
+M246.1 126h.01M235.6 106.2h.01M205.9 107.4h.01M212 98.3h.01M196.9 113.7h.01M223.2 98.2h.01M195.2 120.2h.01M233.6 112.2h.01M215.7 115.5h.01M223.4 109.7h.01
+M213.3 114.2h.01M221.7 102.3h.01M201.8 109.8h.01M216.3 108.1h.01M211.7 109.5h.01M214.4 118.8h.01M228.8 98.8h.01M195.4 105.4h.01M210.4 107.2h.01M211 103.5h.01
+M205.1 151.7h.01M281.7 113h.01M210.2 103.2h.01M204.9 98.8h.01M198.7 109.3h.01M216.1 111.3h.01M216.7 113.6h.01M220.2 104.3h.01M205.1 105.7h.01M209.5 129.1h.01
+M245.7 108.5h.01M208.2 131.4h.01M249.4 107.7h.01M206.5 97h.01M195.7 102.3h.01M205.5 107.1h.01M211.6 93.5h.01M189.5 116.5h.01M228.6 104.1h.01M203.7 105.6h.01
+M209.6 107.4h.01M211.5 129.3h.01M245.6 110.4h.01M211.2 111.4h.01M217.5 118.9h.01M228.5 113.6h.01M218.6 91.2h.01M184.8 118.9h.01M233 112.1h.01M215.7 134h.01
+M252.5 124.2h.01M231.9 100.7h.01M197.8 121.8h.01M235.9 106h.01M205.7 108.3h.01M213.5 99h.01M197.8 101.1h.01M203.2 109.3h.01M215.4 111.4h.01M217 103h.01
+M203.6 121.4h.01M234.4 118.4h.01M225.4 129.2h.01M243.6 95.9h.01M188.8 109.2h.01M217.2 114.4h.01M221.5 104.7h.01M205.6 104.8h.01M208.1 118h.01M228.4 103.5h.01
+M202.8 106.7h.01M211.4 108h.01M212.3 106.8h.01M210.3 96h.01M193.5 113.9h.01M223.9 110.1h.01M213.7 106.8h.01M210 99.3h.01M198.8 104.4h.01M208.3 152.8h.01
+M283.1 129.9h.01M236.6 153.3h.01M279.8 95.8h.01M183.5 126.3h.01M244.8 121.5h.01M228.7 100.7h.01M198.4 100.6h.01M202.4 124.8h.01M239.9 127.9h.01M239.5 125.6h.01
+M235.9 113.3h.01M217.1 98.8h.01M196.9 135.9h.01M258 113.5h.01M214.2 94.8h.01M191.1 94.7h.01M194.2 115h.01M225.6 108.8h.01M211.5 100.4h.01M200.3 134.3h.01
+M255 100h.01M193.5 125.5h.01M242.2 102h.01M198.5 107.6h.01M213.4 101.1h.01M201 87.6h.01M181.6 110.4h.01M220.1 120.4h.01M230.4 120h.01M228.4 118.8h.01
+M226.9 127.3h.01M240.3 113.9h.01M217.4 114.1h.01M221 113.9h.01M220.1 112.2h.01M217.6 125.4h.01M238.7 109.2h.01M210.3 143.8h.01M268.5 104.2h.01M198.3 131.9h.01
+M251.6 114.8h.01M217.3 99.8h.01M198.5 76.5h.01M164.5 88.2h.01M187.6 110.3h.01M219.1 129.9h.01M245.5 130.2h.01M242.3 98h.01M192.2 115h.01M225.9 107.3h.01
+M209.1 106.6h.01M210.3 115.4h.01M224 120h.01M229.2 108.4h.01M210.3 118.3h.01M228.5 114.5h.01M220 102.6h.01M202.6 107.3h.01M212.4 105.8h.01M208.6 111.1h.01
+M217.5 103.4h.01M204.1 111.3h.01M218.4 112.5h.01M218.3 110.4h.01M215 108.8h.01M213 110.4h.01M215.8 131.3h.01M248.2 113.1h.01M215 115.1h.01M222.8 108.3h.01
+M211 104.5h.01M206.7 108.2h.01M213.2 108h.01M211.9 115.4h.01M223.8 115.6h.01M222.4 111.8h.01M216.7 117.4h.01M226.3 110.8h.01M214.6 105.3h.01M207.5 111.9h.01
+M218.9 113.6h.01M220 111.8h.01M217 124.7h.01M237.6 108.8h.01M209.8 123.8h.01M237.3 96.1h.01M190 100.9h.01M204 123.8h.01M238 116.6h.01M222 108.6h.01
+M211.6 117.2h.01M226.7 120.6h.01M229.9 103.1h.01M201.9 93.7h.01M191.1 104.8h.01M210.1 115.1h.01M223.6 107.5h.01M209.8 111.7h.01M218.2 135.7h.01M254.7 112.2h.01
+M212.7 129.8h.01M246.2 96.3h.01M189 98.1h.01M199.7 115.1h.01M225 104.8h.01M205.3 109.8h.01M215.8 108.1h.01M211.7 113.2h.01M220.3 115.6h.01M222.9 109.7h.01
+M213.2 108.7h.01M213.1 115.3h.01M223.4 117.9h.01M226 117.8h.01M225.5 117.7h.01M225.5 134.8h.01M252.3 119h.01M223.7 107.6h.01M209.8 140.4h.01M263.4 114.3h.01
+M214.8 89.5h.01M182.6 123.1h.01M240 138.5h.01M256.1 129.9h.01M240.4 103.7h.01M201.3 134.5h.01M255.3 85.7h.01M171 111.6h.01M223.6 95.8h.01M191.4 117.6h.01
+M230.1 106.2h.01M206.8 108.2h.01M213.2 109.9h.01M214.9 137.5h.01M258.1 114.4h.01M215.7 98.5h.01M196.7 115.1h.01M225.5 127.6h.01M241 117h.01M222.2 102.1h.01
+M201.4 112.3h.01M220.4 117.8h.01M226.3 102.2h.01M201 98.6h.01M198.8 96.1h.01M195.2 112.1h.01M220.9 111.9h.01M217 105.2h.01M207.1 107.8h.01M212.5 114.1h.01
+M221.7 104.7h.01M205.5 122h.01M235 103.1h.01M201.2 111.1h.01M218.6 120.9h.01M231.4 120.5h.01M229.1 107.8h.01M209.4 122.3h.01M235 105.1h.01M204.4 107.2h.01
+M211.9 116.5h.01M225.4 116.9h.01M224.2 111.3h.01M215.6 118.5h.01M228.2 118.7h.01M226.7 128.6h.01M242.4 118.4h.01M224.2 108.2h.01M210.7 106.5h.01M209.9 132.8h.01
+M251.5 117.7h.01M221.8 134.4h.01M252.2 110.5h.01M210.4 95.4h.01M192.6 116.1h.01M227.6 119.8h.01M228.4 113.6h.01M218.6 98.3h.01M196 116h.01M226.9 101.1h.01
+M199.1 110.8h.01M218.3 110.8h.01M215.7 116.3h.01M224.7 111.7h.01M216.1 116h.01M224.2 112.6h.01M217.6 121.8h.01M233 101.5h.01M198.9 109.5h.01M216.3 113h.01
+M219.4 113.5h.01M219.7 105.5h.01M207.1 110.5h.01M216.8 105.9h.01M208.1 117.9h.01M228.2 117.4h.01M224.6 104.1h.01M204.2 118.6h.01M229.8 109.7h.01M212.3 105.7h.01
+M208.4 112.3h.01M219.4 108.8h.01M212.4 114h.01M221.6 104.3h.01M204.9 109.5h.01M215.5 114.6h.01M222 113.6h.01M219.5 104.6h.01M205.8 109.1h.01M214.7 111.6h.01
+M217.4 118.3h.01M227.6 109.5h.01M212.3 110h.01M215.2 113.3h.01M220 112.3h.01M217.8 119.1h.01M228.8 120.9h.01M230.1 121.1h.01M230.2 105.5h.01M205.6 106.4h.01
+M210.4 107.7h.01M211.8 103.8h.01M205.5 111.8h.01M219.1 122.4h.01M233.7 111.9h.01M215.3 111.9h.01M217.8 117.7h.01M226.5 114.3h.01M219.9 108.9h.01M212.5 111.9h.01
+M218.2 108.6h.01M212.2 116.5h.01M225.5 112.8h.01M217.7 117.6h.01M226.4 115.7h.01M222.2 111.1h.01M215.6 110.6h.01M215.7 113h.01M219.5 120.7h.01M231 122.4h.01
+M232 111h.01M214 105h.01M207.2 100.8h.01M201.4 109.7h.01M216.2 112.5h.01M218.6 118.7h.01M227.9 106.8h.01M208 103.8h.01M206.1 113.2h.01M221.1 112.5h.01
+M218 113.9h.01M220.6 111.4h.01M216.2 112.3h.01M218.3 116.4h.01M224.4 116.9h.01M224.3 120.1h.01M229.5 115.1h.01M220.9 116.1h.01M223.6 108.2h.01M210.8 112.4h.01
+M219.2 123.1h.01M234.8 131.4h.01M245.7 115.1h.01M218.5 106.2h.01M208.4 105.4h.01M208.6 112h.01M218.9 120h.01M230 137h.01M255.2 118.2h.01M222.1 116.8h.01
+M224.6 109.3h.01M212.3 129.7h.01M246.1 105.4h.01M203.3 107.2h.01M212.1 105.8h.01M208.6 116.7h.01M226.2 120.4h.01M229.6 117.4h.01M224.4 107.8h.01M210.1 98.3h.01
+M197.1 106.7h.01M212.2 105.1h.01M207.5 106.6h.01M210.6 113.9h.01M221.7 109.1h.01M212.4 119.7h.01M230.5 106.6h.01M207.3 110.1h.01M216.1 111.6h.01M217.2 104.7h.01
+M206.2 108.6h.01M213.9 110.5h.01M215.8 110.1h.01M214.8 104.9h.01M206.8 102.4h.01M204.1 111.6h.01M218.9 114.7h.01M221.7 119.4h.01M228.6 126.2h.01M238.3 113.2h.01
+M216.6 105.1h.01M207 112.8h.01M220.3 108.1h.01M211.2 112.5h.01M219.4 105.5h.01M207.2 108.2h.01M213.1 122.3h.01M234.5 118.7h.01M225.7 111.7h.01M216 128.4h.01
+M243.6 98.7h.01M193 123h.01M238.3 128.9h.01M241.2 109.9h.01M211.1 126.7h.01M241.7 109.3h.01M210.1 89h.01M182.6 106.9h.01M214.5 124.9h.01M238.3 106.8h.01
+M206.5 124h.01M238 123.6h.01M232.9 96.9h.01M191.7 131.6h.01M252 120.6h.01M226.2 122h.01M232.1 97.1h.01M192.2 101.6h.01M204.9 106.4h.01M210.7 99.8h.01
+M199.5 115.6h.01M225.8 114.4h.01M220.2 116.1h.01M223.8 119h.01M227.8 106.8h.01M208.1 123h.01M236.2 139.5h.01M258.3 117.7h.01M220.9 122.4h.01M233.5 114.4h.01
+M219.2 101.8h.01M201.4 108.9h.01M215.1 133.1h.01M251.2 111.6h.01M212.3 132.8h.01M251 125.2h.01M233.7 125.3h.01M236.2 137.2h.01M254.5 113.2h.01M214.3 131.6h.01
+M248.9 117.6h.01M222 121.9h.01M232.6 90h.01M181 85h.01M180.3 104.8h.01M211.6 106.6h.01M209.9 145h.01M270.5 108.3h.01M204.3 118.7h.01M230 105.8h.01
+M206.1 95.7h.01M193.7 129.3h.01M248.2 141.4h.01M259.5 116.3h.01M218.5 93.9h.01M189.1 111.2h.01M220.4 137.3h.01M257 126.1h.01M234.2 123h.01M232.5 135.2h.01
+M251.9 90h.01M178.2 97.7h.01M200.8 109.7h.01M216.3 125.5h.01M239.1 102.2h.01M199.2 123.2h.01M237.8 126.8h.01M238.1 144.6h.01M265.9 121.5h.01M225.8 85.8h.01
+M175.3 118.5h.01M233.9 131.4h.01M245.8 131.3h.01M243.9 91.1h.01M181 80.9h.01M173.9 100.1h.01M205 96.2h.01M194.6 113.7h.01M223.5 98.5h.01M195.6 123h.01
+M237.9 97.8h.01M192.4 111.9h.01M221.1 101.6h.01M200.8 98.4h.01M198.6 120.6h.01M233.8 124.8h.01M235.5 116.6h.01M222.4 97.7h.01M194.4 129h.01M247.7 133.4h.01
+M247 114.3h.01M217.1 124.6h.01M237.4 134h.01M249.5 119.7h.01M225.3 98.1h.01M194.8 129.6h.01M248.5 115.7h.01M219.1 96h.01M192.2 122.8h.01M238.2 131.8h.01
+M245.8 136.8h.01M252.6 106.5h.01M204.1 142.2h.01M267 118.9h.01M221.5 85.8h.01M175.9 145.4h.01M276 105.5h.01M199.3 111.1h.01M218.7 86.9h.01M178 149.9h.01
+M282.7 128.8h.01M234.9 146.1h.01M268.7 108.5h.01M204.9 135.9h.01M256.9 118.9h.01M223 84.7h.01M173.9 118.8h.01M234.5 94.5h.01M187.8 149.7h.01M281.1 123.5h.01
+M226.7 116.8h.01M223.9 100.9h.01M199.4 128.7h.01M246.5 105h.01M202.6 90.3h.01M185.6 84.8h.01M179.4 112.2h.01M223.3 119.9h.01M229.2 92.9h.01M186 131.3h.01
+M252.4 114h.01M215.9 106.6h.01M209.3 118.5h.01M229 135.8h.01M253.4 144.7h.01M263.9 154.5h.01M277.9 117.5h.01M217.8 93.8h.01M189 142.9h.01M270.2 108.6h.01
+M204.9 92.4h.01M188.7 112.1h.01M221.9 102.1h.01M201.5 85h.01M177.4 115.8h.01M229.2 138.7h.01M257.9 116.4h.01M218.9 123.5h.01M235.5 109.9h.01M211.8 99.5h.01
+M198.7 106.8h.01M212.1 96.1h.01M193.4 110.4h.01M218.5 130.5h.01M246.6 123.8h.01M232.1 116.5h.01M222.6 111.2h.01M215.6 99h.01M197.5 118.4h.01M230.6 90.4h.01
+M181.8 97.8h.01M200.3 100.6h.01M202.2 126h.01M241.9 120.2h.01M227.1 129.9h.01M244.5 82.5h.01M167.5 101.3h.01M207.9 98.2h.01M197.4 112.2h.01M220.8 116.2h.01
+M223.7 92.5h.01M186.2 107h.01M214.2 119.7h.01M230.2 117.2h.01M224.1 123.1h.01M234.1 92.9h.01M185.3 115.1h.01M227.1 99h.01M195.8 105.2h.01M210 114.7h.01
+M223 123h.01M234.2 113.1h.01M217 128.9h.01M244.3 136.8h.01M252.8 117.3h.01M221.1 111.6h.01M216.4 99.4h.01M198 144.2h.01M271 126.1h.01M232.3 123.7h.01
+M233.9 119.6h.01M227.3 114.1h.01M219.5 124.9h.01M237.6 121h.01M229 98.6h.01M194.9 107.4h.01M213.6 95.9h.01M192.8 101.9h.01M205.3 155.8h.01M288.2 113.6h.01
+M210.2 126.1h.01M240.8 120.4h.01M227.6 108.3h.01M210.4 119.2h.01M230 128.8h.01M242.3 125.5h.01M235.3 128h.01M240.3 118.8h.01M225.2 113.9h.01M219.5 98h.01
+M195.3 134.4h.01M255.9 130.4h.01M241.1 97.1h.01M190.9 86.3h.01M180.9 110.7h.01M220.7 120h.01M229.8 144.8h.01M267.4 125.9h.01M232.5 125.7h.01M237.1 115.6h.01
+M220.5 95.2h.01M190.9 134.9h.01M257.4 91h.01M179 103.8h.01M210.2 115.8h.01M224.6 118.2h.01M226.4 95.8h.01M190.9 102.4h.01M206.4 96.2h.01M194.3 129h.01
+M247.5 130.6h.01M242.7 91.6h.01M182 119.6h.01M234.5 123.1h.01M232.7 142h.01M262.7 133h.01M244.3 103.2h.01M200 103.3h.01M206.4 106.8h.01M211 131.2h.01
+M248.7 57.9h.01M128.3 91h.01M197.1 118.6h.01M230.9 103.8h.01M202.8 123h.01M237 117h.01M222.8 114h.01M220 121.9h.01M232.8 103.5h.01M202.1 104.2h.01
+M207.6 117.8h.01M228.2 126.1h.01M238.3 121.4h.01M229.5 78.5h.01M163.3 107.7h.01M218.5 116.8h.01M225 127.5h.01M240.9 132h.01M245.8 119.3h.01M225.1 104.8h.01
+M205.3 117.5h.01M228 104.5h.01M204.4 103.9h.01M206.7 118.4h.01M229.3 141.2h.01M261.8 125h.01M231.9 125.9h.01M237.5 115.9h.01M221 102.4h.01M202 131.5h.01
+M250.5 114.7h.01M217.2 124.7h.01M237.6 125.8h.01M236.5 95.9h.01M189.7 111.5h.01M220.8 119.2h.01M228.4 110.7h.01M214.1 125.6h.01M239.5 93.6h.01M185.7 105.6h.01
+M212 106.3h.01M209.5 99.1h.01M198.5 107.6h.01M213.3 107.7h.01M211.5 111.4h.01M217.5 123.8h.01M236.2 123h.01M232.3 93.2h.01M186 93.1h.01M192.4 112.9h.01
+M222.6 115.7h.01M222.8 98.6h.01M195.8 103.7h.01M207.7 128.7h.01M245.2 104.1h.01M201.4 95.2h.01M193.4 83h.01M175.4 123.8h.01M242.1 122.4h.01M230.6 98.3h.01
+M194.3 125.5h.01M242.2 122.7h.01M231 119.9h.01M228.2 101.8h.01M200.1 106.1h.01M210.8 106.9h.01M210.5 127.8h.01M243.4 121.4h.01M228.8 133.3h.01M249.5 115.8h.01
+M219.1 106.8h.01M209.2 126h.01M240.9 109.9h.01M211.1 114h.01M221.6 120.3h.01M230 108.1h.01M209.7 96.5h.01M194.3 110.6h.01M218.6 123.3h.01M235.3 111.2h.01
+M213.8 126.9h.01M241.6 126.8h.01M237.5 109.4h.01M210.8 94.7h.01M191.5 107.1h.01M213.5 92.3h.01M187.3 114.6h.01M225.9 111.5h.01M215.6 102.1h.01M202.3 122.9h.01
+M237 105.9h.01M205.3 109.5h.01M215.5 118.8h.01M228.6 118.7h.01M226.6 99.9h.01M197.4 104.2h.01M208.3 99.5h.01M199.4 113.8h.01M223.1 116.7h.01M224.2 121.9h.01
+M232.3 109.5h.01M211.7 113.5h.01M220.7 118.9h.01M228 121.5h.01M231 99.2h.01M195.7 113.1h.01M222.4 113.3h.01M219 113.6h.01M220 114.1h.01M220.6 119.8h.01
+M229.5 113.8h.01M218.7 115.3h.01M222.6 128.9h.01M243.5 111.1h.01M212.5 91.6h.01M186.2 105.3h.01M211.5 113.9h.01M221.5 120.8h.01M230.9 119.9h.01M228.2 117.3h.01
+M224.4 97.3h.01M193.6 109.4h.01M217 118.5h.01M227.9 105.8h.01M206.5 110h.01M216 116.2h.01M224.5 109.9h.01M213.3 112.3h.01M218.6 104h.01M205 97.7h.01
+M196.9 113.5h.01M222.8 111.3h.01M215.9 123.4h.01M235.8 119.2h.01M226.4 95.1h.01M189.8 90.8h.01M188.3 107.3h.01M214.4 117.8h.01M227.1 105.2h.01M205.7 106.5h.01
+M210.7 112.4h.01M219.2 113.8h.01M220.3 127.2h.01M241.1 105.8h.01M204.6 109.4h.01M215.3 100h.01M199 105.8h.01M210.5 107.1h.01M211 103.5h.01M205.2 117.4h.01
+M227.9 115.6h.01M221.8 124.7h.01M237 105.9h.01M205.4 120.3h.01M232.4 125.5h.01M236.7 101.6h.01M198.7 110.3h.01M217.6 115.1h.01M222.5 101.8h.01M200.9 110.2h.01
+M217.1 113.5h.01M220.1 119.8h.01M229.5 117.2h.01M224.2 113.9h.01M219.6 109.8h.01M213.9 103.2h.01M204.3 98.9h.01M198.9 112h.01M220.3 106.4h.01M208.4 106.2h.01
+M209.9 113h.01M220.3 132h.01M248.7 118.7h.01M223.8 112.8h.01M218.1 108.2h.01M211.6 115.6h.01M224.2 116h.01M223 99.6h.01M197.4 111.3h.01M219.4 115.5h.01
+M222.9 131.4h.01M247.3 117.5h.01M222 117.6h.01M225.9 107.6h.01M209.5 119.5h.01M230.6 123.4h.01M233.7 113.5h.01M217.7 118.6h.01M228 105.6h.01M206.1 120.9h.01
+M233.2 123.3h.01M233.2 123.6h.01M233.6 116h.01M221.6 101.1h.01M200 113.1h.01M221.8 101.4h.01M200.4 128.9h.01M246.6 110h.01M210.4 106.9h.01M210.7 95.6h.01
+M192.9 106.9h.01M213.1 110.8h.01M216.3 114.3h.01M221.4 112.9h.01M218.5 120.6h.01M231 120.4h.01M228.9 113.4h.01M218.3 104.3h.01M205.4 121.2h.01M233.8 112h.01
+M215.3 106.9h.01M209.9 126.4h.01M241.3 114.8h.01M218.7 115.3h.01M222.7 125.4h.01M238 129.9h.01M242.8 115.7h.01M219.9 110h.01M214.1 125.1h.01M238.7 113.6h.01
+M217.1 106.9h.01M209.6 112.3h.01M219.1 107.1h.01M209.7 126.7h.01M241.9 104.9h.01M203.1 114.6h.01M223.7 100.8h.01M199.2 107.9h.01M213.7 108.8h.01M213.2 107.5h.01
+M211.2 115.7h.01M224.4 124.1h.01M235.7 106.2h.01M206 115.1h.01M224.1 124.5h.01M236.4 122.6h.01M231.7 126.6h.01M238.6 113h.01M216.3 105.7h.01M207.9 132.1h.01
+M250.5 131.6h.01M243.8 112.1h.01M214.1 104.3h.01M206 108.7h.01M214.1 99.5h.01M198.5 97.5h.01M197.5 102.4h.01M205.4 109.2h.01M215 105.8h.01M208.3 112.2h.01
+M219.2 119.8h.01M229.6 96.8h.01M192.1 113.7h.01M223.9 97.1h.01M193.3 110.8h.01M219.1 113h.01M219 113.5h.01M219.8 104.1h.01M204.9 117h.01M227.3 111.2h.01
+M214.9 114.4h.01M221.8 114.6h.01M221.1 111.8h.01M216.8 114.2h.01M221.3 115.9h.01M223.2 111.8h.01M216.5 120.8h.01M231.6 112.8h.01M216.9 118.1h.01M227.2 103.3h.01
+M202.7 108.7h.01M214.5 106.5h.01M209.4 106.5h.01M210.1 102.8h.01M204.2 113h.01M221.1 110h.01M214 108.2h.01M212.2 109h.01M213.7 125h.01M238.5 106.2h.01
+M205.6 111.3h.01M218.2 108.7h.01M212.4 111.5h.01M217.5 113.9h.01M220.6 117.2h.01M225.4 127.6h.01M241.1 124h.01M233.2 119h.01M226.4 113.4h.01M218.6 97.3h.01
+M194.3 109.9h.01M217.6 108.2h.01M211.6 111.4h.01M217.5 113.1h.01M219.4 113.8h.01M220.2 118.2h.01M227.1 103.1h.01M202.4 96.5h.01M195.4 110.5h.01M218.4 110.3h.01
+M214.9 108.9h.01M213.1 112.2h.01M218.5 118.3h.01M227.5 106.3h.01M207.3 117.9h.01M228.3 130h.01M244.4 106.6h.01M205.4 99.1h.01M199 112.9h.01M221.7 115.5h.01
+M222.5 105.8h.01M207.2 111.1h.01M217.7 105.8h.01M207.8 115.8h.01M224.9 126.5h.01M239.4 106.9h.01M206.5 110.2h.01M216.3 120.6h.01M231.3 120.7h.01M229.4 117.8h.01
+M225 91h.01M183.6 112.8h.01M223.7 114.5h.01M220.7 111.9h.01M217 117.7h.01M226.7 107.6h.01M209.4 100.9h.01M201.3 114.9h.01M224.5 128.4h.01M242.4 110.8h.01
+M212.2 101h.01M201.2 123.5h.01M238 118.3h.01M224.7 102.8h.01M202.2 118.2h.01M229.6 116.6h.01M223.2 123.4h.01M234.8 107.5h.01M208.2 110.7h.01M216.9 104.1h.01
+M205.3 108.7h.01M214.2 112.3h.01M218.6 116.5h.01M224.6 116.7h.01M224.1 111.4h.01M215.8 114.8h.01M222.3 112.3h.01M217.4 120.4h.01M230.8 112.9h.01M217.2 125.6h.01
+M239.1 106.1h.01M205.4 112.2h.01M219.7 110.8h.01M215.4 120.3h.01M230.9 102.1h.01M200.2 124.6h.01M239.9 128.6h.01M240.5 115.5h.01M219.9 123.4h.01M235.2 119.6h.01
+M227.1 130.8h.01M245.8 108.1h.01M207.5 100.8h.01M201.5 109.4h.01M215.8 117.2h.01M226 102.1h.01M200.8 108.8h.01M215 128.2h.01M243.5 121.6h.01M229 104.5h.01
+M204.2 96.4h.01M195 102.9h.01M206.4 112.4h.01M219.8 114.2h.01M220.8 112.1h.01M217.3 111.6h.01M217.1 111.7h.01M217.2 108.4h.01M212 100.7h.01M200.6 113.6h.01
+M222.6 114.4h.01M220.6 108.3h.01M211.4 111.4h.01M217.6 113.7h.01M220.3 117.3h.01M225.6 106.8h.01M208.3 109.7h.01M215.3 118.9h.01M228.8 123h.01M233.4 116.4h.01
+M222.4 109.7h.01M213.4 111h.01M216.6 97.5h.01M195 111.8h.01M220.5 114.5h.01M221.1 110.7h.01M215 107.9h.01M211.5 102.6h.01M203.7 108h.01M213.3 109.1h.01
+M213.6 103.5h.01M204.8 112.2h.01M219.7 119.8h.01M229.6 116.7h.01M223.4 123.1h.01M234.2 106h.01M205.8 110.9h.01M217.5 111.5h.01M216.8 117.6h.01M226.5 109.7h.01
+M212.7 104.8h.01M207 106h.01M209.7 104.6h.01M207.1 110.7h.01M217.1 112.8h.01M219 105.4h.01M207.1 130h.01M247.3 111.5h.01M212.7 111h.01M216.7 113.2h.01
+M219.6 137h.01M256.6 120.8h.01M225.9 121.3h.01M231.1 102.9h.01M201.5 114.9h.01M224.4 142.5h.01M264.7 126.5h.01M233.8 106.9h.01M207.3 111h.01M217.5 124.4h.01
+M237.1 91.9h.01M183.2 129.6h.01M250.2 135.2h.01M249.6 140h.01M257.1 109.5h.01M208.2 121.3h.01M233.5 90.7h.01M182 106.2h.01M213.5 111.5h.01M217.4 93.9h.01
+M189.2 110.7h.01M219.6 93.7h.01M188.6 109.9h.01M218.4 103.2h.01M203.7 114h.01M222.7 110.3h.01M214.2 125.8h.01M239.8 106.9h.01M206.6 120.2h.01M232.1 112.5h.01
+M216.3 122.4h.01M234.2 116.2h.01M221.9 104.5h.01M205.2 136.5h.01M257.8 119.2h.01M223.3 113.3h.01M218.9 134.9h.01M253.4 106.6h.01M204 105h.01M208.5 95.5h.01
+M193 103.6h.01M207.8 109.1h.01M214.5 116.8h.01M225.5 113.8h.01M219.4 117.1h.01M225.4 94.2h.01M188.6 112.5h.01M222.4 111.9h.01M216.7 109.6h.01M214 112.5h.01
+M218.9 107.7h.01M210.7 117.3h.01M227 112.2h.01M216.7 124.5h.01M237.4 114.2h.01M218.3 114.2h.01M221 104.4h.01M205.2 120.9h.01M233.4 103.1h.01M201.5 105.9h.01
+M210.3 113.8h.01M221.5 112.6h.01M218.1 106.9h.01M209.6 123.4h.01M236.7 115.1h.01M219.9 113.2h.01M219.2 108.5h.01M211.9 111.5h.01M217.7 112.7h.01M218.7 125.8h.01
+M239.1 109h.01M210 108h.01M212.5 113h.01M219.8 106.1h.01M208.1 118.7h.01M229.4 134.6h.01M251.4 110.7h.01M210.8 115.2h.01M223.7 104h.01M204.2 90.8h.01
+M186.3 98.3h.01M200.5 111.1h.01M218.6 114.1h.01M220.8 115.3h.01M222.3 115h.01M221.6 119.4h.01M228.7 133.4h.01M249.7 110.9h.01M211.4 107.5h.01M211.5 113.4h.01
+M220.8 111h.01M215.6 112.1h.01M218 112.3h.01M218.1 109.3h.01M213.4 119.4h.01M229.8 107.7h.01M209.1 104.2h.01M206.5 110.1h.01M216.2 103.6h.01M204.7 114.6h.01
+M223.5 107h.01M208.9 118.9h.01M229.7 117.3h.01M224.3 100h.01M197.8 116.9h.01M228.1 108.4h.01M210.5 101.5h.01M202.1 115.6h.01M225.5 142.8h.01M264.9 121.3h.01
+M225.6 107.3h.01M209.2 105.1h.01M207.9 101.9h.01M203.2 112.8h.01M220.9 124.4h.01M236.6 125.8h.01M236.6 122h.01M230.6 116.2h.01M222.5 101h.01M199.7 102.8h.01
+M205.7 126.6h.01M242.2 115.6h.01M219.8 126.2h.01M239.5 118h.01M224 114.9h.01M221.2 95.6h.01M191.4 116.7h.01M228.8 101.2h.01M199 107.2h.01M212.7 103h.01
+M204.1 110.7h.01M217.4 118h.01M227.1 137.4h.01M256.3 105.3h.01M201.7 113.6h.01M222.4 110.6h.01M214.7 114.4h.01M221.8 120.3h.01M230 104.9h.01M204.8 108.8h.01
+M214.4 109.1h.01M213.5 123.2h.01M235.7 105.6h.01M205 114.3h.01M223 113.6h.01M219.3 102.3h.01M202.1 108.8h.01M214.8 111.5h.01M217.2 113.3h.01M219.7 117.1h.01
+M225.3 130.7h.01M245.9 125.4h.01M234.7 125h.01M235.7 113.2h.01M217 135.5h.01M254.6 104.3h.01M200.4 129.3h.01M247.3 118.6h.01M223.8 103.8h.01M203.8 134.1h.01
+M254.3 111h.01M210.9 143.6h.01M268.2 120h.01M223 105.1h.01M206 126.7h.01M242.4 96.6h.01M190 105.9h.01M212 126.5h.01M241.2 105.1h.01M203.4 115h.01
+M224.3 111.5h.01M215.9 96h.01M192.7 106.8h.01M212.9 127.7h.01M242.9 120.3h.01M227.1 135.2h.01M252.8 116.7h.01M220.1 107.4h.01M210 107.1h.01M211 155.3h.01
+M286.6 168.9h.01M297.3 118.7h.01M217 127.7h.01M242.4 20.7h.01M70.7 134.1h.01M272.9 103.9h.01M197.1 106.3h.01M211.6 112.1h.01M218.7 137.5h.01M257.5 117.2h.01
+M220.3 133.4h.01M250.8 95.7h.01M187.4 92.9h.01M191.8 89h.01M185 101.8h.01M206.2 112.8h.01M220.4 108.6h.01M211.8 113.1h.01M220.2 103.4h.01M203.8 100.6h.01
+M201.6 116.8h.01M227.4 121.8h.01M231.6 111.7h.01M215.2 105.1h.01M207.2 113.1h.01M220.9 81.6h.01M169.4 97.2h.01M201.1 107.3h.01M212.6 112.2h.01M218.7 110.2h.01
+M214.6 112.5h.01M218.8 116.3h.01M224.2 125.1h.01M237.3 113.8h.01M217.7 120.9h.01M231.6 96.2h.01M190.8 114.7h.01M225.6 112.7h.01M217.6 114.8h.01M222 107.7h.01
+M210.2 106.7h.01M210.3 110.7h.01M216.6 119.4h.01M229.4 106.9h.01M207.9 111.5h.01M218.2 108.4h.01M211.8 115.7h.01M224.2 112.3h.01M217.1 123.4h.01M235.7 104.1h.01
+M202.7 119.9h.01M232.2 115h.01M220.3 117h.01M225.1 106.1h.01M207.3 100.5h.01M201 110h.01M216.9 106.1h.01M208.4 110h.01M215.8 108.2h.01M212 119.7h.01
+M230.5 109.2h.01M211.4 105.2h.01M207.8 118.6h.01M229.4 114.1h.01M219.3 108.1h.01M211.2 114.1h.01M221.8 115.7h.01M222.8 111.1h.01M215.5 112.6h.01M218.9 112.8h.01
+M218.8 107.2h.01M210 113.6h.01M221.2 109.8h.01M213.6 117.3h.01M226.5 110.7h.01M214.4 111.6h.01M217.4 111.6h.01M217 111h.01M216.2 114.6h.01M222 112.9h.01
+M218.4 117.8h.01M226.6 129.9h.01M244.5 101.3h.01M197.1 117.1h.01M228.5 104.5h.01M204.4 109.7h.01M215.8 106h.01M208.4 115.1h.01M223.7 104.1h.01M204.4 112h.01
+M219.4 114.3h.01M221 117.3h.01M225.5 114.6h.01M220.5 124.5h.01M236.9 120h.01M227.4 118.1h.01M225.8 102.1h.01M200.9 114.3h.01M223.6 110.9h.01M215 112.1h.01
+M218.1 108.6h.01M212.3 122.2h.01M234.4 121.7h.01M230.5 108.5h.01M210.3 105.7h.01M208.8 111.6h.01M218.2 109.7h.01M214 111h.01M216.5 113.2h.01M219.6 109.1h.01
+M212.8 109.6h.01M214.5 106.5h.01M209.4 113.5h.01M221.1 115.4h.01M222.5 106.8h.01M208.8 107.4h.01M211.6 108.3h.01M212.7 118.4h.01M228.3 117.3h.01M224.4 117.6h.01
+M225.4 111h.01M214.9 109.6h.01M214.3 111.1h.01M216.6 109.7h.01M214.1 110h.01M214.9 116.6h.01M225.3 108.3h.01M210.7 117.1h.01M226.6 105.3h.01M205.8 113.4h.01
+M221.5 141.4h.01M263.2 100.8h.01M193.6 116.7h.01M228.3 108.9h.01M211.3 115.9h.01M224.6 109h.01M211.9 103.1h.01M204.4 112.6h.01M220.4 121.4h.01M232 108.2h.01
+M209.6 104.4h.01M206.8 98.5h.01M197.9 105.7h.01M210.5 109.3h.01M214.4 125.4h.01M239.1 111.6h.01M214 109.4h.01M214.1 129.3h.01M245.3 110.9h.01M211.9 127.8h.01
+M243.2 118.3h.01M224 96.6h.01M192.5 113.4h.01M223.4 114.7h.01M221 130h.01M245.4 115.4h.01M219.1 120.4h.01M230.7 124.3h.01M235.2 110.4h.01M212.6 131.8h.01
+M249.5 110.4h.01M210.7 92.7h.01M188.2 106h.01M212.4 106.1h.01M209.1 106.4h.01M210 115.5h.01M224.2 107.9h.01M210.3 111h.01M217 114.2h.01M221.2 110.6h.01
+M215 114.8h.01M222.4 113h.01M218.5 110.4h.01M214.9 115.9h.01M224.1 129.3h.01M243.8 119.9h.01M226.3 112.7h.01M217.6 128.2h.01M243.1 104.3h.01M202 101.8h.01
+M203.8 108.5h.01M214.1 109.5h.01M214.2 110.9h.01M216.4 113.5h.01M220.1 117.6h.01M226.1 116.1h.01"/>
+<path class="guide" d="M52.00 113.00L380.00 113.00"/>
+</svg>
+    <figcaption>Most errors cluster around zero. I saw no clear curve, though several days fell far from the line.</figcaption>
+  </figure>
+<figure>
+    <h3>Leverage vs. squared errors</h3>
+    <svg viewBox="0 0 400 250" role="img" aria-label="Leverage vs. squared errors. A point near the top has an unusual starting return. A point far to the right has a large error. Only a few pairs stand out on both counts.">
+      <text x="52" y="13">Leverage</text>
+<path class="rule" d="M60.56 18V208"/><text text-anchor="middle" x="60.56" y="225">0</text>
+<path class="rule" d="M117.60 18V208"/><text text-anchor="middle" x="117.60" y="225">10</text>
+<path class="rule" d="M174.64 18V208"/><text text-anchor="middle" x="174.64" y="225">20</text>
+<path class="rule" d="M231.69 18V208"/><text text-anchor="middle" x="231.69" y="225">30</text>
+<path class="rule" d="M288.73 18V208"/><text text-anchor="middle" x="288.73" y="225">40</text>
+<path class="rule" d="M345.77 18V208"/><text text-anchor="middle" x="345.77" y="225">50</text>
+<path class="rule" d="M52 203.37H380"/><text text-anchor="end" x="44" y="207.37">0</text>
+<path class="rule" d="M52 157.02H380"/><text text-anchor="end" x="44" y="161.02">0.01</text>
+<path class="rule" d="M52 110.68H380"/><text text-anchor="end" x="44" y="114.68">0.02</text>
+<path class="rule" d="M52 64.34H380"/><text text-anchor="end" x="44" y="68.34">0.03</text>
+<path class="rule" d="M52 18.00H380"/><text text-anchor="end" x="44" y="22.00">0.04</text>
+<text x="216" text-anchor="middle" y="247">Squared standardized error</text>
+<path class="cloud" d="
+M61.2 199.3h.01M60.6 200.1h.01M60.6 200.2h.01M60.7 200.2h.01M62.4 200.2h.01M72.4 199.2h.01M63.6 194.7h.01M60.7 197.7h.01M60.7 200.3h.01M66.6 200.2h.01
+M63.8 196.9h.01M73.7 197.8h.01M61.3 194.4h.01M62.1 200.2h.01M60.9 199.5h.01M63.1 199.9h.01M60.6 198.7h.01M62.3 200.3h.01M60.6 199.3h.01M60.6 200.2h.01
+M60.6 200.2h.01M62.3 200.3h.01M62.4 199.3h.01M71 199h.01M101.1 195.4h.01M86.2 181.4h.01M60.6 190.7h.01M118.1 200h.01M61.7 168.8h.01M119.2 200.3h.01
+M75.7 169h.01M90.5 187.1h.01M75.3 180h.01M71.7 188.5h.01M181.1 196.5h.01M104.1 140.4h.01M91.5 165.4h.01M282.5 176.4h.01M174.9 96.5h.01M330.2 115h.01
+M137.3 23.9h.01M70.3 132.1h.01M60.6 188.4h.01M95.7 199.9h.01M61.3 180.9h.01M194 200.3h.01M60.7 129.2h.01M119 199.4h.01M78.3 167.7h.01M81.8 185.2h.01
+M61 185h.01M105.9 199.2h.01M64.6 177.5h.01M64 195.7h.01M167.5 197.5h.01M62.3 139.8h.01M69.9 200.2h.01M60.8 195.2h.01M62.9 200.3h.01M104.7 199.1h.01
+M61.5 178.2h.01M66.1 198.4h.01M63.4 196.6h.01M63.5 199.3h.01M96.1 198.3h.01M73.2 183h.01M60.6 190.2h.01M65.4 200.2h.01M62.5 197.6h.01M68.5 199.6h.01
+M83.7 195.6h.01M60.9 185.7h.01M80 200.2h.01M61.6 190.1h.01M63.8 198.9h.01M61.6 198.9h.01M64.3 199.9h.01M65.4 198.5h.01M62.8 198.3h.01M70.2 199.5h.01
+M66.7 194.5h.01M62.3 198.1h.01M61.7 198.9h.01M68.4 199.9h.01M60.6 196.4h.01M68.5 200.1h.01M62.4 195.8h.01M60.6 198.6h.01M60.8 200.2h.01M60.9 200.1h.01
+M60.6 200h.01M64.7 200.2h.01M60.9 198h.01M61.4 200.2h.01M61 199.9h.01M61.8 200.1h.01M67.8 199.5h.01M62.6 195.9h.01M61.8 199.7h.01M63.9 199.8h.01
+M114.8 198.8h.01M60.6 169.5h.01M64 199.7h.01M67.9 198.7h.01M61 197h.01M60.7 200.2h.01M60.6 200.2h.01M63.3 200.3h.01M62.5 198.8h.01M70 199.6h.01
+M61.3 194.7h.01M72.8 199.4h.01M61.6 193h.01M69.8 199h.01M64.7 196h.01M61.8 198.8h.01M74.3 199.8h.01M61 193.4h.01M63.4 199.5h.01M62.5 198.4h.01
+M61.7 199.6h.01M70.2 199.8h.01M60.8 194.7h.01M60.7 199.8h.01M61.8 200.3h.01M60.6 199.6h.01M77.9 200.3h.01M61.8 191.1h.01M60.6 198.7h.01M76.6 200.2h.01
+M65.1 191.5h.01M66.1 199h.01M63.4 196.8h.01M62.3 198h.01M61.3 198.9h.01M67.6 200h.01M65.7 196.8h.01M61 198.3h.01M60.7 200.2h.01M64.2 200.2h.01
+M63.1 198.4h.01M61.6 198.4h.01M70.1 200h.01M71.1 195.5h.01M61.1 193.1h.01M60.6 200.2h.01M63.1 200.2h.01M63 198.9h.01M61.5 199.3h.01M63.8 199.6h.01
+M62 198.2h.01M61.4 199.8h.01M61.9 199.9h.01M71.1 199.7h.01M60.6 195.2h.01M60.9 200.1h.01M61.9 200.1h.01M67.3 199.6h.01M63.3 197.1h.01M118.2 199.4h.01
+M71 168.1h.01M119.5 197.8h.01M71.2 171.3h.01M67 190.4h.01M63.2 195h.01M66 199.5h.01M66.1 196.9h.01M65.6 198.1h.01M68.6 196.9h.01M66.3 197h.01
+M60.6 198h.01M67.9 200.2h.01M79.5 196.5h.01M60.6 188.3h.01M72.5 200.1h.01M72.7 194.2h.01M60.7 195.5h.01M61.2 199.9h.01M66.3 199.8h.01M77 197.5h.01
+M66.7 190.1h.01M66.2 195.2h.01M64.9 196h.01M61.6 197h.01M65.7 200h.01M83.9 197.7h.01M60.8 189.3h.01M62.5 200.3h.01M62.3 199.2h.01M61.8 199.6h.01
+M68 199.8h.01M60.6 196.7h.01M60.6 200.2h.01M60.6 200.2h.01M60.6 200.3h.01M66.1 200.3h.01M61.1 197.2h.01M94.9 199.7h.01M63.3 181h.01M73.5 196.9h.01
+M60.7 191.9h.01M66.9 200.2h.01M108.9 197h.01M83 177h.01M60.8 192.6h.01M70.9 200.3h.01M71.3 194.8h.01M68.7 196h.01M60.7 194.7h.01M61.7 199.9h.01
+M62 199.5h.01M60.8 199.7h.01M62.3 200.1h.01M61.3 199.4h.01M61.6 199.7h.01M60.6 199.6h.01M64.5 200.3h.01M61.7 198.2h.01M62.4 199.9h.01M60.7 199.4h.01
+M63.9 200.3h.01M60.7 198.5h.01M60.6 200.3h.01M60.8 200.3h.01M61.2 200.1h.01M60.8 200h.01M72.7 200.2h.01M60.6 193.6h.01M60.7 200.1h.01M61.4 200.2h.01
+M63.2 199.8h.01M61.4 199.1h.01M61.5 200h.01M60.8 199.9h.01M60.8 200.1h.01M60.6 200.2h.01M61.3 200.2h.01M60.7 199.8h.01M62.7 200.1h.01M60.6 199.2h.01
+M60.6 200.3h.01M60.6 200.3h.01M65.5 200.2h.01M61.2 197.6h.01M64.8 199.6h.01M70.9 197.7h.01M65.9 193.7h.01M64.8 198.5h.01M61 197.4h.01M61.3 200.2h.01
+M61.2 199.8h.01M62.7 199.8h.01M64.1 199.3h.01M74 198h.01M63 194.2h.01M60.7 199.6h.01M61.6 200.1h.01M60.6 199.6h.01M79.2 200.3h.01M60.6 190.3h.01
+M70.7 200h.01M70.7 194.5h.01M68.7 193.2h.01M60.7 197.4h.01M63 200h.01M60.9 198.8h.01M61.4 200.2h.01M60.6 199.9h.01M60.8 200.3h.01M61 200.1h.01
+M61.2 200h.01M60.7 200h.01M61.4 200.1h.01M61.4 199.9h.01M61.4 199.9h.01M77.7 199.9h.01M61.9 191.6h.01M61.6 200.1h.01M87.9 199.6h.01M60.6 184.8h.01
+M80.6 200.1h.01M64.3 189.9h.01M84.2 196.8h.01M71 189.5h.01M63.7 196.7h.01M77.3 197.8h.01M87.7 190h.01M60.6 182.2h.01M71.2 200.1h.01M61.3 194.3h.01
+M62.2 199.3h.01M61.4 199.1h.01M60.9 200h.01M82.4 200.1h.01M60.6 188.3h.01M68.2 200.2h.01M60.7 196.4h.01M68.3 199.9h.01M61.1 196.5h.01M64.9 200.2h.01
+M60.6 197.8h.01M61.4 200.3h.01M64.8 199.8h.01M68.1 197.7h.01M71 197.1h.01M60.6 195.8h.01M60.6 200.2h.01M62.7 200.2h.01M61.5 199.2h.01M60.6 199.9h.01
+M63.1 200.2h.01M63.5 198.8h.01M64.1 198.3h.01M60.7 197.8h.01M62.8 200.3h.01M62.6 199.1h.01M61.5 199.5h.01M63.7 199.5h.01M62.8 198.3h.01M61.8 198.6h.01
+M61 199.9h.01M61.1 199.9h.01M60.7 200.1h.01M61.7 200.2h.01M61.7 199.6h.01M69.4 199.8h.01M61.6 196h.01M61.4 200.1h.01M62.1 199.7h.01M74.9 199.6h.01
+M61.3 192h.01M77.2 200.2h.01M60.8 191.6h.01M71.8 199.7h.01M60.9 194.8h.01M62.2 199.7h.01M60.6 199.6h.01M68.4 200.3h.01M60.9 196.1h.01M65.7 199.8h.01
+M60.7 197.2h.01M60.7 200.3h.01M61 200.2h.01M60.6 200h.01M60.9 200.2h.01M60.6 200.1h.01M63.4 200.3h.01M65.4 198.7h.01M61 197.1h.01M60.6 200.2h.01
+M60.6 200.3h.01M62.6 200.3h.01M60.8 199.2h.01M62.4 200.2h.01M61.4 199.3h.01M61.3 199.6h.01M63.4 200h.01M61.7 198.6h.01M60.9 199.4h.01M62.5 199.9h.01
+M60.6 199.4h.01M61.2 200.3h.01M60.6 199.9h.01M63.3 200.2h.01M61 198.7h.01M60.6 200.2h.01M60.6 200.2h.01M63.1 200.3h.01M61.1 198.9h.01M60.6 200.1h.01
+M61.6 200.2h.01M61 199.7h.01M60.9 199.9h.01M60.6 200.2h.01M60.6 200.3h.01M61.9 200.3h.01M62.9 199.5h.01M63 199.3h.01M62.6 199.3h.01M62.2 198.9h.01
+M61.6 199.7h.01M63.6 199.9h.01M60.6 198.8h.01M63.8 200.3h.01M60.6 198.6h.01M60.6 200.2h.01M61.4 200.3h.01M60.6 199.8h.01M61.2 200.3h.01M60.6 199.9h.01
+M61.3 200.3h.01M61 199.9h.01M60.6 199.9h.01M61.3 200.3h.01M60.8 199.8h.01M60.7 200.2h.01M60.8 200.2h.01M60.6 200.2h.01M62.7 200.3h.01M63.7 199.1h.01
+M60.7 198.9h.01M62.9 200.1h.01M66 199.2h.01M61 197.9h.01M60.6 200.2h.01M61.7 200.3h.01M62 199.6h.01M63.6 199.3h.01M60.6 199h.01M60.6 200.2h.01
+M60.6 200.3h.01M60.7 200.2h.01M60.6 200.2h.01M61 200.3h.01M61.1 200h.01M62.4 200h.01M60.7 199.4h.01M60.9 200.2h.01M61.4 200.1h.01M60.6 199.7h.01
+M64.2 200.3h.01M72.9 198.3h.01M60.7 194.7h.01M62.2 200.3h.01M62.6 199.4h.01M60.6 199.4h.01M62.3 200.3h.01M81.5 199.3h.01M61.5 190h.01M61.1 200.2h.01
+M61.1 200h.01M70.7 199.9h.01M62.7 194.5h.01M61.8 198.3h.01M62.4 199.9h.01M61 199.4h.01M62.5 199.9h.01M61.2 199.4h.01M61.5 200h.01M68.4 199.6h.01
+M62 196.5h.01M62.8 199.9h.01M62 199.2h.01M60.6 199.7h.01M61.1 200.2h.01M62.2 199.9h.01M62.1 199.2h.01M60.9 199.2h.01M60.6 200.2h.01M63.1 200.2h.01
+M61.3 199h.01M60.8 200.1h.01M60.9 200.2h.01M62.9 200.1h.01M64.6 199.1h.01M60.6 198.5h.01M60.7 200.3h.01M62 200.2h.01M66.8 199.5h.01M60.6 197.3h.01
+M62.8 200.2h.01M60.6 199.1h.01M61.4 200.3h.01M60.6 199.8h.01M62.6 200.3h.01M61.4 199.2h.01M63.7 200h.01M61.7 198.4h.01M60.6 199.9h.01M69.2 200.2h.01
+M68 195.5h.01M64.2 195h.01M69.7 197.3h.01M60.9 196.4h.01M67.4 199.8h.01M61 196.2h.01M81.4 199.6h.01M61.9 189.9h.01M65.7 200.1h.01M62 197.3h.01
+M64.9 199.1h.01M64.6 197.4h.01M70 198.7h.01M73.1 194.4h.01M62.6 191.7h.01M63.5 199.9h.01M69.7 198.9h.01M65.3 194.6h.01M62.1 198.7h.01M66.8 199.7h.01
+M60.8 197.3h.01M60.6 199.9h.01M60.9 200.3h.01M61.9 200.1h.01M61.9 199.7h.01M64.2 199.3h.01M86.1 198h.01M61.4 188.2h.01M63.8 200.2h.01M60.6 198.6h.01
+M65.1 200.3h.01M61.2 197.8h.01M75.3 200.2h.01M60.6 192.2h.01M74.8 199.9h.01M66 192.2h.01M66 198.6h.01M81.7 197.9h.01M60.6 190.4h.01M73.1 200.1h.01
+M61.3 193.3h.01M63.4 200.2h.01M79.7 198.8h.01M89.1 189h.01M63 188.5h.01M62.1 199.8h.01M97.6 199.6h.01M61.4 179.5h.01M61.7 198.6h.01M62.5 199.3h.01
+M71.4 199h.01M70.2 195.3h.01M89.8 193.6h.01M61 187.4h.01M73.8 200.3h.01M60.7 193.3h.01M82 200.3h.01M66.8 188.9h.01M64.2 198.4h.01M78.4 198.8h.01
+M79.8 191.8h.01M69 187.3h.01M61 197.7h.01M66.3 200.2h.01M64.8 197.1h.01M64.3 197.2h.01M67.5 197.5h.01M96.7 197.4h.01M63.2 183h.01M87.5 199.9h.01
+M61.7 185.3h.01M72.9 198.5h.01M72.7 194.6h.01M78 195.4h.01M97.9 189h.01M66.6 184.4h.01M70.8 198.7h.01M60.6 195.6h.01M68.2 200.1h.01M64.2 196h.01
+M69 197.5h.01M60.6 194.7h.01M65.3 200.2h.01M68.3 197.7h.01M62.6 197h.01M65.6 198.6h.01M61 198.1h.01M69.1 200.2h.01M69.9 195.5h.01M75.7 193.8h.01
+M60.6 194.1h.01M65.4 200.2h.01M76.6 197.6h.01M62.2 193h.01M68.6 200h.01M70.6 195.7h.01M60.8 193.5h.01M71.1 200.3h.01M64.1 194.7h.01M73.3 197.4h.01
+M81.1 194.6h.01M62.1 191.4h.01M91.5 198.5h.01M61.8 182.2h.01M87.5 200.2h.01M98.8 185.7h.01M62.6 174.8h.01M60.7 197.2h.01M85.3 200.3h.01M109.9 187.1h.01
+M69.7 168.5h.01M100.2 198.3h.01M61.3 180.9h.01M79.6 198.7h.01M61.8 189h.01M89.7 200.1h.01M61.8 184.4h.01M72.9 198.4h.01M109.6 192.7h.01M64.5 170.1h.01
+M61.1 199.8h.01M65.8 200.1h.01M69.6 197.2h.01M62.9 194.3h.01M79.3 198.2h.01M89.3 191.5h.01M60.6 188h.01M62.3 200.1h.01M75.2 199.4h.01M72.7 191.7h.01
+M60.6 191.5h.01M62.1 200.2h.01M61.7 199.5h.01M79.4 199.5h.01M96.9 191h.01M123 184.5h.01M61.3 173.1h.01M74 200.3h.01M93.1 193.2h.01M61.3 179.7h.01
+M75.9 198.7h.01M60.6 193.1h.01M64.8 200.2h.01M89.1 197.9h.01M60.8 186.7h.01M84.5 199.5h.01M61 188.4h.01M64.5 200.3h.01M60.9 198.1h.01M67.2 199.9h.01
+M62 197.1h.01M70.9 199.9h.01M60.8 195.1h.01M71.7 200.3h.01M64.8 194.3h.01M61 198.9h.01M60.7 200.2h.01M67.7 200.2h.01M61.6 196.6h.01M79.2 199.2h.01
+M69 189.4h.01M66.1 197.5h.01M66.7 198.1h.01M62.4 196.2h.01M71 199.7h.01M94.4 195.2h.01M65.5 179.5h.01M68.5 199.3h.01M60.6 196.6h.01M60.9 200.2h.01
+M75.8 200.1h.01M61.9 191.8h.01M62.2 200.1h.01M61.2 199.3h.01M64.2 200.1h.01M75.2 198.5h.01M60.7 191.4h.01M67.7 199.8h.01M62.8 196.1h.01M60.7 199.6h.01
+M64.2 200.1h.01M60.6 198.4h.01M69.8 200.2h.01M81.1 195.3h.01M61.2 191.3h.01M60.6 200.2h.01M67.2 200.2h.01M96 196.8h.01M66.8 179.1h.01M64.7 198.9h.01
+M62.1 198.5h.01M60.6 199.7h.01M65.7 200.3h.01M62.9 197.6h.01M68.1 199.5h.01M61.7 195.7h.01M71.2 200h.01M65 194.9h.01M127.2 198.8h.01M60.6 162.7h.01
+M66.7 199.7h.01M62.6 196.6h.01M61.4 199.7h.01M62 199.7h.01M69.6 199.3h.01M66.2 196h.01M68.7 198.2h.01M61.8 196.7h.01M60.6 200h.01M68.8 200.3h.01
+M77.1 195.9h.01M71.5 189.6h.01M69.8 196.4h.01M86.5 194.1h.01M60.8 188.9h.01M62.4 200.2h.01M97.3 199.3h.01M66.6 181.9h.01M66.5 198.8h.01M60.8 197.7h.01
+M72 200.3h.01M78 194.1h.01M78.2 188.7h.01M63.6 187.7h.01M60.8 199.7h.01M61.5 200h.01M71.3 199.8h.01M64.6 194.1h.01M70.9 199h.01M69.8 195.5h.01
+M71.8 193.9h.01M77.3 195.9h.01M62.1 189.5h.01M64.3 198.4h.01M91.1 198.8h.01M75.1 185.3h.01M64 195.2h.01M64 197.5h.01M62 199h.01M72.6 199.8h.01
+M170.8 193.3h.01M78.2 135.8h.01M61.7 196.5h.01M63.6 199.2h.01M64.2 198.2h.01M61.1 197.7h.01M60.6 200.2h.01M63.4 200.3h.01M63.8 198.8h.01M63.4 198h.01
+M61.4 199.2h.01M66.8 199.6h.01M63.1 197.3h.01M103.7 199.4h.01M61.6 176h.01M61.1 200.3h.01M68.2 200h.01M73.7 196.5h.01M62 194.6h.01M63 200h.01
+M61.3 198.8h.01M63.2 199.6h.01M63.6 198.6h.01M61.6 199.1h.01M89.3 199.4h.01M65.8 185.9h.01M66.6 199h.01M60.9 197.6h.01M64.7 200.2h.01M73 198h.01
+M60.7 192.5h.01M65.5 200.2h.01M66.5 197.5h.01M71.1 197.9h.01M60.6 193.6h.01M61.9 200.2h.01M60.7 199.6h.01M66.3 200.1h.01M74.2 197h.01M62.6 191.6h.01
+M62.2 199.9h.01M67.5 199.6h.01M61.6 197h.01M61.6 200h.01M60.7 199.8h.01M64.8 200.3h.01M64.2 197.9h.01M74.8 198.9h.01M74.9 191.7h.01M60.6 194.7h.01
+M60.8 200.2h.01M68.1 200.2h.01M63.7 196.1h.01M69.5 199.3h.01M63.4 194.9h.01M72.1 197.8h.01M93.3 195.2h.01M64.8 185.4h.01M63.8 196.1h.01M68.4 199.2h.01
+M66.3 195.5h.01M64 196.1h.01M62.3 199.1h.01M65.1 199.6h.01M62.3 197.5h.01M61.9 199.7h.01M68.5 199.7h.01M63.1 195.6h.01M75.5 199.5h.01M60.8 193h.01
+M62 200.3h.01M66.7 199.5h.01M60.9 196.5h.01M60.6 199.8h.01M62.5 200.2h.01M61.4 199.3h.01M70.5 199.6h.01M60.8 195.5h.01M64.4 200.3h.01M60.7 198.2h.01
+M67.6 200.1h.01M67.5 196.3h.01M61 197.6h.01M72.7 199.7h.01M61.8 194.3h.01M76.1 200h.01M60.6 192.4h.01M60.6 199.9h.01M64.9 200.2h.01M64.1 198.1h.01
+M62.4 197.7h.01M61 198.8h.01M61.8 200.2h.01M61.7 199.6h.01M66.8 199.8h.01M63.3 196.6h.01M67.1 199.4h.01M60.6 197.2h.01M61.1 200.1h.01M63.5 200.1h.01
+M61 198.9h.01M60.6 199.8h.01M61.8 200.2h.01M63.2 199.6h.01M67.4 199.1h.01M60.6 196h.01M60.6 200.2h.01M60.6 200.3h.01M60.6 200.3h.01M62.3 200.2h.01
+M60.6 199.4h.01M60.7 200.3h.01M69.8 200.2h.01M60.7 195.6h.01M77.2 199.9h.01M62.7 191.9h.01M60.6 199.8h.01M62.8 200.2h.01M62.3 199.2h.01M61.2 199.6h.01
+M69.5 200h.01M61 195.2h.01M61.7 200.2h.01M62.4 199.6h.01M60.9 199h.01M60.9 200.2h.01M60.9 200h.01M60.6 200h.01M63.5 200.3h.01M69 198.7h.01
+M60.6 196.5h.01M60.7 200.2h.01M64.5 200.2h.01M62 198.1h.01M72.2 199.8h.01M78.4 193.6h.01M61.7 192.9h.01M61.4 200.1h.01M62.7 199.8h.01M62.1 198.9h.01
+M60.6 199.7h.01M60.6 200.3h.01M67.9 200.3h.01M62.4 196.4h.01M61 198.6h.01M66.7 200.2h.01M62.4 197.1h.01M61.8 199.7h.01M63.8 199.8h.01M61.3 198.8h.01
+M60.8 199.7h.01M65.5 200.2h.01M62.4 197.7h.01M62.5 198.8h.01M66.2 198.9h.01M65.2 197.8h.01M60.8 197h.01M60.7 200.3h.01M65.1 200.2h.01M60.8 197.7h.01
+M60.6 200.2h.01M62.2 200.3h.01M61.2 199.4h.01M60.6 200.1h.01M60.9 200.3h.01M64 200.1h.01M67.8 198.6h.01M60.6 197.1h.01M62.1 200.3h.01M62.2 199.4h.01
+M60.6 199.6h.01M73.7 200.3h.01M61.7 193.3h.01M60.6 200.1h.01M61.4 200.3h.01M60.8 199.8h.01M60.9 200.1h.01M67.1 200.1h.01M60.7 196.6h.01M60.8 200.3h.01
+M72.8 200.1h.01M61.3 194h.01M61.3 200.2h.01M61.6 199.9h.01M62.1 199.6h.01M64.5 199.2h.01M60.6 198.6h.01M61.7 200.3h.01M62.6 199.6h.01M62.8 199h.01
+M64.4 198.7h.01M64.6 198.7h.01M60.9 198.6h.01M65.7 200.2h.01M60.6 197.4h.01M65.4 200.2h.01M69.8 197.6h.01M60.9 194.3h.01M61.9 199.7h.01M71.5 199.7h.01
+M61.9 194.9h.01M60.7 200h.01M60.6 200.2h.01M60.6 200.2h.01M62.6 200.3h.01M62.5 199.1h.01M60.6 199.5h.01M63.3 200.3h.01M63 198.8h.01M60.6 198.5h.01
+M61.9 200.2h.01M67.1 199.6h.01M60.7 196.4h.01M60.8 200.3h.01M66.1 200.2h.01M70.9 197.4h.01M60.8 195.8h.01M60.9 200.3h.01M65.9 200.1h.01M60.6 197.2h.01
+M61.9 200.2h.01M60.6 199.6h.01M61.8 200.3h.01M67.4 199.6h.01M62.9 196.2h.01M60.6 198.3h.01M65.9 200.1h.01M61.5 197.2h.01M61.2 200h.01M61.7 200h.01
+M60.8 199.8h.01M65 200h.01M62.2 198.1h.01M60.7 198.9h.01M65.4 200.1h.01M63.9 197.9h.01M67.3 199h.01M60.6 197.3h.01M62.5 200.2h.01M73.7 199.3h.01
+M73.1 192.5h.01M60.6 195.5h.01M63.3 200.1h.01M61.2 199h.01M67.2 200.1h.01M69.3 197h.01M64.6 196.6h.01M61.1 198.8h.01M62.4 200.1h.01M60.6 199.4h.01
+M62.2 200.3h.01M70.1 199.4h.01M60.6 194.6h.01M69.8 200.1h.01M60.7 195.1h.01M60.6 200.3h.01M60.6 200.3h.01M63.4 200.3h.01M61.1 198.7h.01M60.7 199.7h.01
+M60.6 200.1h.01M60.6 200.2h.01M60.6 200.2h.01M60.6 200.2h.01M60.9 200.2h.01M60.6 200.1h.01M62.8 200.2h.01M60.6 199h.01M61.5 200.2h.01M63.9 199.7h.01
+M61.2 198.2h.01M62.1 200.1h.01M62.1 199.6h.01M64.3 199.7h.01M60.6 198.6h.01M60.9 200.2h.01M61.4 200.1h.01M61.1 199.9h.01M65.7 200h.01M62.2 197.3h.01
+M60.7 198.9h.01M61.2 200.3h.01M60.6 199.9h.01M60.6 200.3h.01M61.2 200.2h.01M68.3 199.9h.01M65 196.4h.01M61.9 198.7h.01M60.6 199.8h.01M69.5 200.3h.01
+M60.9 195.5h.01M61.4 200.3h.01M60.7 199.8h.01M60.6 200.2h.01M60.6 200.3h.01M61.6 200.3h.01M64.1 199.8h.01M70.5 198.1h.01M60.8 195.9h.01M60.8 200.3h.01
+M61.2 200.1h.01M60.6 200h.01M61.6 200.3h.01M62.2 199.7h.01M61.4 199.2h.01M71.1 199.6h.01M62 195.2h.01M67.6 198.8h.01M60.6 197.1h.01M60.8 200.2h.01
+M62.4 200.2h.01M60.7 199.2h.01M62.5 200.3h.01M60.8 199.3h.01M67.2 200h.01M61.9 197h.01M60.8 199h.01M62.7 200.2h.01M62.7 199.1h.01M61.4 199.4h.01
+M78.1 200h.01M60.6 190.5h.01M60.6 200.1h.01M60.6 200.2h.01M61.4 200.2h.01M61.6 199.8h.01M65.9 199.5h.01M60.7 197.8h.01M69.1 200h.01M60.7 196h.01
+M65.7 199.9h.01M64.6 197.8h.01M61.6 197.4h.01M64.3 200h.01M61.6 198.1h.01M61 199.4h.01M64.5 200.1h.01M61.6 198.3h.01M60.7 199.4h.01M63.4 200.2h.01
+M61.2 198.8h.01M60.6 200.1h.01M61 200.3h.01M61.1 200h.01M60.6 200.1h.01M60.7 200.2h.01M60.6 200.2h.01M62.5 200.2h.01M60.6 199.2h.01M66.3 200.2h.01
+M62.3 197.1h.01M60.6 198.8h.01M60.7 200.3h.01M62.5 200.2h.01M64.9 199.2h.01M65.4 197.5h.01M69.3 196.9h.01M60.8 196.6h.01M64.5 200.3h.01M62.2 198.2h.01
+M72 199.7h.01M61.4 194.6h.01M65.9 199.2h.01M61 197.9h.01M61.2 200.2h.01M64.9 199.9h.01M61.2 197.7h.01M69 200.1h.01M63.2 195.6h.01M63.2 199.5h.01
+M70.5 198.5h.01M64.3 195.8h.01M60.6 199h.01M60.6 200.3h.01M60.6 200.2h.01M60.6 200.2h.01M60.6 200.2h.01M61.3 200.2h.01M66.1 199.9h.01M60.6 197.6h.01
+M60.6 200.2h.01M61.4 200.2h.01M60.6 199.8h.01M60.6 200.3h.01M61.2 200.3h.01M62 199.9h.01M60.9 199.4h.01M61.8 200.2h.01M64.2 199.5h.01M61 198.6h.01
+M60.9 200.2h.01M60.7 200h.01M69.3 200.2h.01M60.6 195.7h.01M60.6 200.3h.01M60.8 200.2h.01M61.5 200.1h.01M64.5 199.8h.01M61.5 198.4h.01M61.1 200h.01
+M63.8 200h.01M60.6 198.7h.01M62.2 200.3h.01M61.1 199.4h.01M64.2 200.1h.01M62.4 198.5h.01M60.7 198.9h.01M60.6 200.3h.01M61.3 200.2h.01M61 199.8h.01
+M63 200h.01M62.3 199.1h.01M63.1 199.6h.01M60.7 199.2h.01M60.6 200.2h.01M62.6 200.3h.01M71 199.2h.01M60.6 194h.01M60.7 200h.01M60.6 200.2h.01
+M81.4 200.3h.01M62.7 189.2h.01M63.1 199.9h.01M64.2 199.1h.01M60.7 197.9h.01M92.2 200h.01M67.1 183.9h.01M61.9 198.6h.01M60.7 199.2h.01M65.3 200.3h.01
+M76.8 197.7h.01M70.6 190.3h.01M78.5 192.7h.01M87 192.9h.01M61 188.9h.01M63 199.3h.01M78.5 198.6h.01M62.2 189.5h.01M60.6 200h.01M73.8 200.2h.01
+M60.7 193.3h.01M74.1 200.3h.01M60.9 193h.01M64 200.3h.01M60.6 198.4h.01M60.8 200.2h.01M66.5 200.1h.01M61.9 196.9h.01M62.5 199.1h.01M60.6 198.9h.01
+M63.8 200.2h.01M60.9 198.5h.01M63.2 200.2h.01M80.6 198.8h.01M61.9 188.5h.01M60.6 200.1h.01M77.9 200.3h.01M62.1 191h.01M62.9 198.5h.01M71.6 199.4h.01
+M63.8 195h.01M61.1 199.3h.01M61.1 200.1h.01M60.6 199.9h.01M61.2 200.3h.01M73.4 199.9h.01M60.6 193h.01M60.6 200.2h.01M61 200.2h.01M60.6 200.1h.01
+M61.6 200.3h.01M61.2 199.7h.01M60.6 199.8h.01M65.3 200.2h.01M60.6 197.6h.01M60.6 200.3h.01M63.2 200.2h.01M62.8 198.8h.01M64.1 198.6h.01M62.4 197.9h.01
+M60.6 199.7h.01M60.6 200.2h.01M61.9 200.3h.01M64.5 199.6h.01M60.7 197.8h.01M60.6 200.3h.01M61.3 200.3h.01M60.6 199.9h.01M60.6 200.3h.01M66.5 200.3h.01
+M61.1 197.1h.01M61.5 199.6h.01M60.6 199.9h.01M62.3 200.3h.01M61.7 199.3h.01M77.5 199.4h.01M60.7 192h.01M60.7 199.7h.01M63.5 200.1h.01M78.4 198.5h.01
+M68.4 191.9h.01M60.7 197.6h.01M60.6 200.3h.01M60.7 200.2h.01M60.7 200.2h.01M62 200.2h.01M75.7 199.5h.01M60.7 192.9h.01M61.6 199.8h.01M60.6 199.8h.01
+M60.7 200.2h.01M60.6 200.2h.01M60.6 200.3h.01M61 200.3h.01M62 200h.01M61.6 199.3h.01M63.4 199.5h.01M60.9 199h.01M63.7 200.2h.01M60.6 198.7h.01
+M61.9 200.1h.01M61.8 199.5h.01M61.2 199.4h.01M66.7 200h.01M61.1 196.7h.01M61.3 199.6h.01M65.4 199.7h.01M60.8 198h.01M92.8 199.9h.01M63.1 183.7h.01
+M61.7 199.9h.01M62.8 199.5h.01M65 199.3h.01M60.6 198.3h.01M65.2 200.2h.01M66.5 197.8h.01M63.5 197.8h.01M60.9 199.2h.01M65.8 200.2h.01M64.3 197.3h.01
+M67.3 198.9h.01M60.8 196h.01M66.8 200.3h.01M61.5 197h.01M60.7 200.1h.01M71.5 200.2h.01M61.1 194.3h.01M65.6 199.5h.01M61.8 197.2h.01M64.2 200h.01
+M60.8 198.5h.01M61.5 200.2h.01M82.2 199.8h.01M62.7 189.4h.01M60.6 197.9h.01M60.8 200.2h.01M60.6 200.1h.01M62.5 200.2h.01M62.9 199.3h.01M61.2 198.7h.01
+M61.1 200.1h.01M64.3 200h.01M62.6 198.1h.01M60.6 198.7h.01M60.6 200.1h.01M64.7 200.3h.01M61.2 198h.01M60.6 200.1h.01M60.6 200.2h.01M61.2 200.3h.01
+M71.9 200h.01M66.1 194.6h.01M65.8 198.3h.01M60.6 198.1h.01M78.9 200.2h.01M63.3 190.3h.01M70.2 197.6h.01M61.7 194h.01M63.6 200.1h.01M76.7 198.5h.01
+M60.7 190.5h.01M94.6 199.8h.01M62.3 181.3h.01M62.8 200.1h.01M67.4 198.9h.01M70.3 196h.01M62.4 193.7h.01M67.2 199.9h.01M62.8 196.4h.01M60.7 198.4h.01
+M60.6 200.1h.01M71 200.2h.01M62 194.9h.01M68.4 200h.01M62.5 195.8h.01M78.5 199.7h.01M61.1 191.3h.01M61.7 200.3h.01M61.8 199.6h.01M125.6 199.8h.01
+M173.9 164.4h.01M61.8 152.2h.01M68.4 200.2h.01M369.6 196h.01M76.7 28.1h.01M63.6 177.5h.01M62.2 196.5h.01M60.6 199.8h.01M82.4 200.3h.01M61.2 188.6h.01
+M75.6 200.3h.01M71.4 192.3h.01M75.2 192.4h.01M81.5 194.5h.01M65.1 191.2h.01M60.6 199h.01M61.3 200.3h.01M60.6 199.9h.01M63.9 200.3h.01M66.2 198.5h.01
+M61.1 197.9h.01M63.4 199.7h.01M60.6 199h.01M62.8 200.2h.01M60.6 199.2h.01M96.4 200.2h.01M69.7 181h.01M61.7 197.8h.01M60.6 199.9h.01M60.8 200.3h.01
+M60.6 200.1h.01M60.9 200.3h.01M65.9 200.1h.01M60.6 197.6h.01M62.8 200.3h.01M70.9 199h.01M60.7 194h.01M60.6 199.9h.01M60.7 200.3h.01M61.6 200.2h.01
+M62 199.7h.01M60.8 199.7h.01M62 200.2h.01M61.9 199.4h.01M60.6 199.3h.01M61.3 200.3h.01M60.8 199.9h.01M60.6 200.1h.01M64.5 200.2h.01M63.4 198.1h.01
+M62.3 198.2h.01M60.7 198.9h.01M61.1 200.3h.01M62.3 200h.01M66.2 199.2h.01M60.9 197.7h.01M62.3 200.2h.01M60.9 199.4h.01M61.4 200.2h.01M62.2 199.9h.01
+M61.1 199.2h.01M62.8 199.8h.01M61.7 199.3h.01M60.6 199.4h.01M61.4 200.3h.01M60.6 199.8h.01M60.8 200.2h.01M60.7 200.2h.01M60.6 200.2h.01M60.6 200.3h.01
+M61.8 200.3h.01M60.6 199.6h.01M60.9 200.2h.01M61.2 200h.01M60.7 199.8h.01M60.6 200.1h.01M60.6 200.2h.01M60.7 200.2h.01M60.7 200.2h.01M60.6 200.2h.01
+M61.4 200.3h.01M71 199.8h.01M65.5 195.2h.01M61.2 196.5h.01M63.1 199.6h.01M61 198.6h.01M62.3 200.2h.01M60.7 199.4h.01M63.4 200.1h.01M60.6 198.6h.01
+M60.6 200.3h.01M61.2 200.2h.01M60.6 199.9h.01M65.4 200.2h.01M62.3 197.8h.01M61.5 199.7h.01M64.9 199.9h.01M60.6 197.7h.01M60.7 200.1h.01M60.6 200.1h.01
+M61.2 200.3h.01M63.6 199.9h.01M63.3 198.4h.01M61.3 199.2h.01M62.5 199.7h.01M60.6 199.5h.01M60.9 200.3h.01M60.7 200.1h.01M60.6 200.2h.01M61.1 200.3h.01
+M61 200h.01M62.1 200.1h.01M60.6 199.5h.01M60.8 200.2h.01M61.9 200.2h.01M61.7 199.5h.01M61.4 199.8h.01M61.6 200h.01M61.2 199.6h.01M61.3 200h.01
+M60.7 199.9h.01M61 200.1h.01M60.7 200.1h.01M61 200.2h.01M60.9 200.1h.01M61 200.1h.01M61.4 200h.01M61.2 199.7h.01M62.7 199.8h.01M60.6 198.9h.01
+M89.8 200.2h.01M65.9 184.9h.01M61 195.2h.01M61.2 199.6h.01M60.9 199.8h.01M61.1 200h.01M64.1 199.9h.01M60.6 198.6h.01M63.1 200.3h.01M61.4 198.9h.01
+M63.3 199.6h.01M68.2 199.1h.01M62.5 196.8h.01M61 199.7h.01M66.1 200.1h.01M60.6 197.1h.01M61 200.1h.01M70.2 200.1h.01M60.7 194.9h.01M68.5 199.9h.01
+M61.6 195.7h.01M70.3 200.1h.01M60.6 194.8h.01M60.7 200.1h.01M71.1 200.2h.01M60.8 194.8h.01M62.6 200.3h.01M65.2 199.2h.01M60.8 198.2h.01M73.4 199.9h.01
+M60.8 193h.01M75.6 199.7h.01M62.3 192.9h.01M62.3 199.9h.01M62.2 199.5h.01M60.8 199.6h.01M61.5 200.1h.01M60.7 199.7h.01M60.6 200.2h.01M60.8 200.2h.01
+M60.7 200.1h.01M60.6 200.2h.01M60.8 200.3h.01M60.9 200.1h.01M70.1 200.1h.01M62.3 195.4h.01M60.6 199.9h.01M69 200.3h.01M63.3 195.7h.01M65.1 198h.01
+M61.3 198.5h.01M61 200.1h.01M60.7 200.1h.01M60.6 200.2h.01M61.3 200.3h.01M60.9 199.9h.01"/>
+</svg>
+    <figcaption>A point near the top has an unusual starting return. A point far to the right has a large error. Only a few pairs stand out on both counts.</figcaption>
+  </figure>
+<figure>
+    <h3>Cook’s distance</h3>
+    <svg viewBox="0 0 400 250" role="img" aria-label="Cook’s distance. The largest spike is close to 0.5. The dashed line marks the screening rule of 4 divided by the sample size, about 0.0027.">
+      <text x="52" y="13">Influence</text>
+<path class="rule" d="M54.16 18V208"/><text text-anchor="middle" x="54.16" y="225">0</text>
+<path class="rule" d="M118.89 18V208"/><text text-anchor="middle" x="118.89" y="225">300</text>
+<path class="rule" d="M183.63 18V208"/><text text-anchor="middle" x="183.63" y="225">600</text>
+<path class="rule" d="M248.37 18V208"/><text text-anchor="middle" x="248.37" y="225">900</text>
+<path class="rule" d="M313.11 18V208"/><text text-anchor="middle" x="313.11" y="225">1200</text>
+<path class="rule" d="M377.84 18V208"/><text text-anchor="middle" x="377.84" y="225">1500</text>
+<path class="rule" d="M52 208.00H380"/><text text-anchor="end" x="44" y="212.00">0</text>
+<path class="rule" d="M52 170.00H380"/><text text-anchor="end" x="44" y="174.00">0.1</text>
+<path class="rule" d="M52 132.00H380"/><text text-anchor="end" x="44" y="136.00">0.2</text>
+<path class="rule" d="M52 94.00H380"/><text text-anchor="end" x="44" y="98.00">0.3</text>
+<path class="rule" d="M52 56.00H380"/><text text-anchor="end" x="44" y="60.00">0.4</text>
+<path class="rule" d="M52 18.00H380"/><text text-anchor="end" x="44" y="22.00">0.5</text>
+<text x="216" text-anchor="middle" y="247">Pair in time order</text>
+<path class="stems" d="
+M55.2 208V207.6M56.5 208V207.5M59.1 208V207.7M59.3 208V205.7M59.6 208V203.9M60 208V206.6M60.2 208V207.7M60.4 208V206.7M60.6 208V204.2M60.8 208V204.5
+M61.1 208V205.5M61.3 208V206.8M61.5 208V202M61.7 208V187.7M61.9 208V199.4M62.1 208V164.5M62.4 208V116.1M62.6 208V30.2M62.8 208V100.9M63 208V202.8
+M63.4 208V207.1M63.9 208V205M64.3 208V206.4M64.5 208V203.4M64.7 208V205.2M65.2 208V206.6M65.4 208V207.2M65.6 208V207.8M65.8 208V203.5M66 208V207.2
+M66.2 208V207.8M66.9 208V206.6M67.3 208V207.8M68 208V206.7M68.2 208V206.1M69 208V207.8M69.3 208V206.7M69.7 208V207.6M71.2 208V207.7M71.4 208V207.6
+M72.1 208V207.8M74.9 208V207.8M75.7 208V206.2M76.4 208V207.8M77.7 208V207.7M78.1 208V207.6M78.5 208V207.7M78.8 208V207.8M79.2 208V207.7M80.3 208V207.8
+M81.3 208V207.6M82 208V207.6M82.2 208V207.6M83.5 208V207.8M84.8 208V207.8M85 208V207.4M87.2 208V207.7M88.5 208V206.3M88.7 208V205.3M88.9 208V205.7
+M89.1 208V205.5M89.3 208V207.4M90 208V207.7M90.2 208V207.8M90.4 208V207.6M90.6 208V207.7M91.3 208V207.1M91.7 208V207.7M91.9 208V207.2M92.8 208V207.3
+M93 208V207.4M93.2 208V207.7M93.4 208V207.8M94.1 208V207.1M95.2 208V207.8M96.7 208V207.1M96.9 208V207.5M97.1 208V207.4M97.7 208V205.8M98 208V203.7
+M98.4 208V207.8M98.6 208V207.3M98.8 208V207.6M102.9 208V207.7M107 208V207.6M107.2 208V207.6M108.8 208V207.5M109.8 208V207.6M110.3 208V207.8M110.5 208V207.4
+M110.7 208V207.4M113.5 208V207.6M114.1 208V207.3M114.6 208V207.5M114.8 208V207.6M115 208V206.9M115.2 208V207M115.7 208V207.3M115.9 208V205.4M116.3 208V207.7
+M117.4 208V207.5M118.2 208V207.8M119.5 208V207.7M119.8 208V207.5M124.3 208V207.8M125.2 208V207.6M125.6 208V207.6M126 208V207.7M145 208V207.6M146.3 208V207.4
+M147.2 208V207.7M148.9 208V207.8M155.4 208V207.8M155.6 208V207.6M155.8 208V207.8M156 208V207.6M156.9 208V207.4M158.2 208V207.7M158.4 208V207.2M159 208V207.7
+M159.2 208V207.7M161.2 208V207M162.5 208V207.7M162.9 208V207.6M163.1 208V207.6M163.6 208V207.2M164 208V207.7M164.6 208V207.4M164.9 208V205M165.1 208V207.7
+M165.5 208V207M166.4 208V207.7M166.6 208V207.4M166.8 208V205.9M167.2 208V207.7M167.7 208V207.5M167.9 208V207.4M168.3 208V207.4M168.5 208V206.4M168.7 208V207
+M169.4 208V207.8M169.8 208V207.7M170 208V206.5M170.3 208V207.6M170.5 208V207.3M170.9 208V207.6M171.1 208V207.2M171.3 208V207M171.5 208V204.1M171.8 208V207.2
+M172 208V207.7M172.6 208V207.8M172.8 208V207.6M173.5 208V207.7M174.4 208V207.8M174.6 208V207.5M174.8 208V207M175.4 208V207.3M175.9 208V207.8M176.1 208V207.4
+M176.5 208V207.8M176.7 208V207.8M176.9 208V207.4M177.2 208V206.7M177.6 208V206.9M177.8 208V207.8M178 208V207.4M178.2 208V203.1M178.5 208V207.6M178.9 208V207.4
+M179.1 208V202.2M179.3 208V205.7M179.5 208V206.5M180 208V207.4M180.4 208V207.3M180.8 208V207.6M181 208V204.2M181.3 208V207M181.9 208V207.6M182.3 208V207.3
+M182.6 208V205.5M183.2 208V207.6M183.4 208V207M184.3 208V207.5M184.5 208V204.8M184.7 208V199.4M185.1 208V207.7M185.4 208V205.6M185.8 208V207.5M186.4 208V206.9
+M186.9 208V207.3M188.2 208V207.7M188.6 208V207.8M188.8 208V207.7M189.9 208V207.4M190.1 208V207.2M190.3 208V207.8M190.5 208V207.8M191 208V207.7M191.2 208V206
+M191.4 208V207.1M191.6 208V207.8M192.3 208V207.6M193.3 208V207.5M194.9 208V207.8M195.1 208V206.8M195.9 208V206.3M196.1 208V206.9M197.4 208V207.8M197.9 208V207.7
+M198.1 208V207.7M198.3 208V205.8M199.6 208V207.7M199.8 208V207.7M200 208V207.7M200.9 208V207.1M201.1 208V206.9M201.3 208V207.5M201.5 208V206.3M202.2 208V206.9
+M202.4 208V207.1M202.6 208V207.8M203.1 208V207.7M203.3 208V206.8M203.5 208V206.1M203.7 208V207.7M204.3 208V207.7M204.6 208V207.7M204.8 208V207.7M205 208V207.5
+M205.2 208V207.2M205.4 208V207.1M206.1 208V207M206.3 208V206.1M206.5 208V207.8M207.2 208V207.7M207.4 208V200M207.6 208V199.2M210.2 208V206.8M210.4 208V207.8
+M211 208V207.4M212.5 208V207.2M212.8 208V207.3M213 208V207.8M213.6 208V207.5M214.3 208V207.8M214.5 208V207.6M215.6 208V207.4M216.2 208V207.8M217.5 208V207.5
+M217.7 208V206.8M218.8 208V207.7M219.2 208V207.5M219.5 208V206.1M219.7 208V207.4M220.1 208V207.8M220.3 208V207.7M221.6 208V207.8M222 208V207.6M223.8 208V207.7
+M224.8 208V207.6M225.3 208V207.7M225.7 208V207.6M229.8 208V207.8M231.5 208V207.8M232 208V207.6M233.3 208V207.8M235.2 208V207.7M236.3 208V207.7M236.5 208V206.7
+M243.2 208V207.8M244.3 208V207.7M246.2 208V207.7M249.7 208V207.6M250.3 208V207.7M253.8 208V207.6M258.3 208V207.8M258.9 208V207.6M259.2 208V207M260.2 208V207.6
+M260.5 208V207.8M261.5 208V207.7M262 208V207.8M268.9 208V207.8M269.1 208V207.8M269.7 208V207.8M271.5 208V207.6M273.2 208V207.7M273.6 208V207.8M276.4 208V207.6
+M278.1 208V207.8M284 208V207.8M284.2 208V207.6M285.1 208V207.7M286.6 208V207.8M287.2 208V207.7M287.4 208V207.8M292 208V207.8M297.1 208V207.7M298 208V207.5
+M298.2 208V207.8M299.1 208V207.2M299.3 208V207.1M300.2 208V207.3M300.4 208V207M300.6 208V206.6M300.8 208V206M301.5 208V207.4M302.1 208V207.7M302.5 208V207.7
+M305.1 208V207.3M305.8 208V207.6M306.4 208V207.7M306.6 208V207.8M307.7 208V207.7M314.2 208V207.5M315 208V207.4M315.3 208V207.3M316.6 208V207.6M321.3 208V207.2
+M321.5 208V207.6M322.8 208V207.8M323.9 208V207.8M325 208V207.8M326.5 208V207.4M326.7 208V207.8M330.4 208V207.7M330.6 208V207.6M330.8 208V207.8M331.2 208V207.6
+M331.4 208V207.7M331.7 208V207.6M332.3 208V207.4M332.7 208V207.1M333 208V207.7M333.4 208V207.8M333.6 208V207.5M334.9 208V207.8M335.3 208V207.8M335.8 208V207.5
+M336.6 208V206.3M336.8 208V175.8M337.1 208V207.6M337.5 208V191.5M337.7 208V186M337.9 208V207.4M338.6 208V207.5M339 208V207.7M339.2 208V207.1M339.4 208V206.8
+M339.6 208V206.7M339.9 208V207.6M340.9 208V207.8M342.2 208V207.2M342.5 208V206.5M344.4 208V207.7M354.3 208V207.7M354.5 208V207.7M364.9 208V207.3M365.1 208V207.3
+M367.3 208V207.8M368.6 208V207.8M369 208V207.8M369.4 208V207.8M370.1 208V207.8M371.2 208V207.7M371.6 208V207.6M374.4 208V207.8"/>
+<path class="guide" d="M54.16 206.98L377.84 206.98"/>
+<circle cx="62.57" cy="30.24" r="3.8"/><text class="spike" x="78" y="36">2020-03-13 → 2020-03-16</text>
+</svg>
+    <figcaption>The largest spike is close to 0.5. The dashed line marks the screening rule of 4 divided by the sample size, about 0.0027.</figcaption>
+  </figure>
+    </div>
+    <div class="details">
+      <p>The original Q–Q plot compares raw errors with a standard normal distribution. In this version I divided the errors by their standard deviation so I could compare them directly with the <a href="https://www.statsmodels.org/stable/generated/statsmodels.graphics.gofplots.qqplot.html">reference line</a>. The original figure is in cell 5.</p>
+      <p>The errors had a kurtosis of 9.063, compared with 3 for a normal distribution. That’s another sign of heavy tails. The residual plot showed no obvious curve or consistent widening, but it can’t establish constant variance or independence. The model used conventional standard errors, so I’d treat its p-values and confidence intervals with care.</p>
+      <details class="notebook-cell" id="cell-5"><summary>View Python and output · cell 5</summary>
+<pre tabindex="0" aria-label="Python"><code>vif_df = pd.DataFrame({
+    'Feature': features,
+    'VIF': [variance_inflation_factor(X.values, i + 1) for i in range(len(features))]
+})
+print(vif_df)
+
+
+fig, axes = plt.subplots(2, 2, figsize=(12, 10))
+
+influence = model_reduced.get_influence()
+cooks_d = influence.cooks_distance[0]
+hat_values = influence.hat_matrix_diag
+resid_norm = (model_reduced.resid / model_reduced.resid.std())**2
+
+# 1. Q-Q
+sm.qqplot(model_reduced.resid, line='45', ax=axes[0, 0])
+axes[0, 0].set_title('Normal Q-Q Plot')
+
+# 2. Residuals vs Fitted
+axes[0, 1].scatter(model_reduced.fittedvalues, model_reduced.resid, alpha=0.3, s=10)
+axes[0, 1].axhline(0, color='red', linestyle='--')
+axes[0, 1].set_title('Residuals vs Fitted')
+
+# 3. Leverage vs Residuals²
+axes[1, 0].scatter(resid_norm, hat_values, alpha=0.3, s=10)
+axes[1, 0].set_xlabel('Normalized Residuals²')
+axes[1, 0].set_ylabel('Leverage')
+axes[1, 0].set_title('Leverage vs Residuals²')
+
+# 4. Cook's Distance
+axes[1, 1].stem(cooks_d, markerfmt=',', linefmt='C0-', basefmt='r-')
+axes[1, 1].axhline(4 / len(cooks_d), color='red', linestyle='--', label='4/n')
+axes[1, 1].set_title("Cook's Distance")
+axes[1, 1].legend()
+
+plt.tight_layout()
+plt.show()</code></pre>
+<p class="file">Saved output</p>
+<pre class="output" tabindex="0" aria-label="Saved notebook output">          Feature       VIF
+0       1d_return  1.275215
+1       5d_return  1.224845
+2  10d_volatility  1.018446
+3      vol_change  1.066839</pre>
+<figure class="saved-plots"><img src="../assets/qqq-diagnostics.png" width="1189" height="990" loading="lazy" alt="Original plots of raw residual quantiles, residuals against fitted values, leverage and Cook’s distance. The largest influence spike is near the start of the sample."><figcaption>The four plots from the notebook. The top left compares raw returns left over after fitting the model with standard normal quantiles. The two axes use different scales.</figcaption></figure>
+</details>
+    </div>
+  </section>
+
+  <section id="influence">
     <h2>How much one pair mattered</h2>
-    <p>After a +1% day, the simpler model’s estimate for the next day was about 0.14% lower than after a flat day. Actual returns often landed far from the line.</p>
-    <p>I used Cook’s distance to measure how much each pair influenced the line. The two trading days highlighted above had the most influence. As a follow-up, I fit the line again without that pair. The slope stayed negative, but the share of variation explained fell from 2.0% to 1.4%.</p>
+    <p>Cook’s distance measures how much each pair influences the fit. The notebook flagged one unusually large spike. In a follow-up, I traced it to a gain of 8.47% on 2020-03-13 and a loss of 11.98% on 2020-03-16.</p>
+    <p>I kept the original series intact and left out just that pair. The slope moved from −0.1403 to −0.1160. The direction held, but the share of variation explained fell from 2.0% to 1.4%. <a href="#pairs">Compare the two lines</a>.</p>
     <details><summary>View Python follow-up · omit one pair</summary>
 <pre><code># Continue after notebook cell 5. Keep the original rows intact.
 i = cooks_d.argmax()
@@ -311,7 +1163,185 @@ refit = sm.OLS(y.iloc[keep], X_reduced.iloc[keep]).fit()
 print(y.index[i], y.index[i + 1])
 print(refit.params['1d_return'], refit.rsquared)</code></pre>
     </details>
-    <p>Large errors were more common than a normal distribution would suggest. I used the same period to fit and compare both models, so I can’t say how well either would predict returns in a later period.</p>
+  </section>
+
+  <section id="conclusion">
+    <h2>How much could I predict?</h2>
+    <p>A higher return on one day went with a slightly lower return the next. That pattern is consistent with short-term mean reversion. The relationship was statistically significant in this sample (p &lt; 0.001), but it explained too little of the next day’s move for me to use it as a trading strategy on its own.</p>
+    <p>I used the same period to fit and compare the models. I didn’t test a later period, so I don’t know if that relationship would hold up. The models also leave out earnings, economic releases and news. I’d need to test whether those inputs or a measure of market sentiment add anything.</p>
+    <p>The original notebook draws a conclusion about strong-form market efficiency. My inputs were limited to price and volume, which address the <a href="https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/market-efficiency">weak form of market efficiency</a>. I didn’t test private information or show that trading on the pattern earned excess returns.</p>
+    <details class="original-notes" id="notes"><summary>Read the original notebook text</summary>
+      <p class="note">These are the original notes in order, including the initial interpretation of market efficiency. The article uses the dates in the download code and the printed model results where the notes differ. The five Python cells and their outputs appear with the analysis above.</p>
+      <h3>Stock Multiple Linear Regression Analysis: QQQ</h3>
+<p>By Thomas Wang (University of California, Davis)</p>
+<p><b>Contact:</b> Twan92537@gmail.com</p>
+<h3>Introduction</h3>
+<p>As someone who is invested in data analysis and stock trading, I wanted to apply the statistical methods that I learned to real-world financial data. I chose to analyze QQQ (Invesco Nasdaq-100 ETF), which tracks the 100 largest non-financial companies on the Nasdaq — including major tech names like Apple, Microsoft, and NVIDIA.</p>
+<h4>Research Question</h4>
+<p><strong>Can technical indicators from historical price and volume data predict next-day returns for QQQ?</strong></p>
+<p>Specifically, I investigate whether technical indicators derived from price and volume data — such as daily returns, short-term momentum, volatility, and volume changes — have statistically significant predictive power for next-day returns.</p>
+<h4>Approach</h4>
+<p>This project follows a complete regression analysis workflow:</p>
+<ol>
+<li><strong>Data Collection &amp; Feature Engineering</strong>: Download 5 years of QQQ daily data (2020–2025) and construct four predictor variables.</li>
+<li><strong>Model Fitting</strong>: Fit a multiple linear regression model using OLS and interpret the coefficients, hypothesis tests, and R².</li>
+<li><strong>Model Comparison</strong>: Use the Partial F-test to compare a full model (4 predictors) against a reduced model (1 predictor) and determine which is preferred.</li>
+<li><strong>Diagnostics</strong>: Verify OLS assumptions through VIF, Q-Q plots, residual analysis, leverage, and Cook's Distance.</li>
+</ol>
+<p>This project demonstrates how statistical theory connects to practical financial analysis, applying concepts such as the F-test, t-test, ANOVA decomposition, VIF, and residual diagnostics to real market data.</p>
+<h3>Part 1: Data Collection &amp; Feature Engineering</h3>
+<p>We download QQQ daily data from 2020-2025 and construct four features to predict next-day returns.</p>
+<h4>Feature Definitions</h4>
+<ul>
+<li><strong>1d_return</strong> (predictor): Daily return, calculated as percentage change in closing price</li>
+<li><strong>5d_return</strong> (predictor): 5-day cumulative return (momentum)</li>
+<li><strong>10d_volatility</strong> (predictor): Standard deviation of daily returns over a 10-day rolling window</li>
+<li><strong>vol_change</strong> (predictor): Daily percentage change in trading volume</li>
+<li><strong>nextday_return</strong> (response): Next-day return</li>
+</ul>
+<h3>Part 2: Model Fitting</h3>
+<p>We use Ordinary Least Squares (OLS) to estimate the linear relationship between our four predictor variables and next-day returns for QQQ.</p>
+<h4>Model Specification</h4>
+<p><span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd><msub><mi>Y</mi><mi>i</mi></msub><mo>&#x0003D;</mo><msub><mi>&#x003B2;</mi><mn>0</mn></msub><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>1</mn></msub><mo stretchy="false">&#x00028;</mo><mn>1</mn><mi>d</mi><mi>&#x0005F;</mi><mi>r</mi><mi>e</mi><mi>t</mi><mi>u</mi><mi>r</mi><mi>n</mi><mo stretchy="false">&#x00029;</mo></mtd></mtr><mtr><mtd><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>2</mn></msub><mo stretchy="false">&#x00028;</mo><mn>5</mn><mi>d</mi><mi>&#x0005F;</mi><mi>r</mi><mi>e</mi><mi>t</mi><mi>u</mi><mi>r</mi><mi>n</mi><mo stretchy="false">&#x00029;</mo></mtd></mtr><mtr><mtd><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>3</mn></msub><mo stretchy="false">&#x00028;</mo><mn>10</mn><mi>d</mi><mi>&#x0005F;</mi><mi>v</mi><mi>o</mi><mi>l</mi><mi>a</mi><mi>t</mi><mi>i</mi><mi>l</mi><mi>i</mi><mi>t</mi><mi>y</mi><mo stretchy="false">&#x00029;</mo></mtd></mtr><mtr><mtd><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>4</mn></msub><mo stretchy="false">&#x00028;</mo><mi>v</mi><mi>o</mi><mi>l</mi><mi>&#x0005F;</mi><mi>c</mi><mi>h</mi><mi>a</mi><mi>n</mi><mi>g</mi><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msub><mi>&#x003B5;</mi><mi>i</mi></msub></mtd></mtr></mtable></mrow></math></span></p>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B5;</mi><mi>i</mi></msub><mi>&#x0007E;</mi><mi>N</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><msup><mi>&#x003C3;</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math> independently.</p>
+<h4>Estimation Method</h4>
+<p>The OLS estimator minimizes the sum of squared residuals:</p>
+<p><span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msup><mi>X</mi><mi>T</mi></msup><mi>X</mi><msup><mo stretchy="false">&#x00029;</mo><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msup><msup><mi>X</mi><mi>T</mi></msup><mi>Y</mi></mrow></math></span></p>
+<p>This produces the Best Linear Unbiased Estimator under the Gauss-Markov assumptions:</p>
+<ol>
+<li><strong>Linearity</strong>: The relationship between predictors and response is linear</li>
+<li><strong>Independence</strong>: Observations are independent of each other</li>
+<li><strong>Homoscedasticity</strong>: Constant variance of errors (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false">&#x00028;</mo><msub><mi>&#x003B5;</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>&#x003C3;</mi><mn>2</mn></msup></mrow></math>)</li>
+<li><strong>Normality</strong>: Errors are normally distributed</li>
+</ol>
+<p>We will verify these assumptions in Part 4 (Diagnostics).</p>
+<h4>Model Summary Interpretation</h4>
+<p><strong>Hypothesis Test (Overall F-test)</strong>:</p>
+<ul>
+<li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mn>0</mn></msub><mi>:</mi><msub><mi>&#x003B2;</mi><mn>1</mn></msub><mo>&#x0003D;</mo><msub><mi>&#x003B2;</mi><mn>2</mn></msub><mo>&#x0003D;</mo><msub><mi>&#x003B2;</mi><mn>3</mn></msub><mo>&#x0003D;</mo><msub><mi>&#x003B2;</mi><mn>4</mn></msub><mo>&#x0003D;</mo><mn>0</mn></mrow></math> (no predictor has a linear relationship with next-day returns)</li>
+<li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mn>1</mn></msub><mi>:</mi></mrow></math> At least one <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B2;</mi><mi>j</mi></msub><mo>&#x02260;</mo><mn>0</mn></mrow></math> (at least one predictor is related to nextday_return)</li>
+<li>F = 7.988, p-value = 2.27e-06 &lt; 0.05</li>
+<li><strong>Conclusion</strong>: At the <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>0.05</mn></mrow></math> significance level, we reject <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow></math>. There is strong evidence that at least one predictor has a statistically significant relationship with next-day returns.</li>
+</ul>
+<p><strong>R-squared</strong>: R² = 0.021, meaning the model explains only 2.1% of the variance in next-day returns. However, this is <strong>considered</strong> normal in the financial world considering all other noise (news, earnings, political changes, regulation changes...)</p>
+<p><strong>Individual Coefficient t-tests</strong>:</p>
+<p>For each predictor, we test:</p>
+<ul>
+<li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mn>0</mn></msub><mi>:</mi><msub><mi>&#x003B2;</mi><mi>j</mi></msub><mo>&#x0003D;</mo><mn>0</mn></mrow></math> (predictor <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>j</mi></mrow></math> has no effect on nextday_return)</li>
+<li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mn>1</mn></msub><mi>:</mi><msub><mi>&#x003B2;</mi><mi>j</mi></msub><mo>&#x02260;</mo><mn>0</mn></mrow></math> (predictor <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>j</mi></mrow></math> has an effect on nextday_return)</li>
+</ul>
+<p><strong>Coefficient Interpretation</strong></p>
+<ul>
+<li><p>Each <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mi>j</mi></msub></mrow></math> represents the expected change in next-day return for a one-unit increase in that predictor, <strong>holding all other predictors constant</strong>.</p>
+</li>
+<li><p>We use a significance level of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>0.05</mn></mrow></math> throughout this analysis. If the p-value of a test is less than  0.05, we reject <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow></math> and conclude the result is significant.</p>
+</li>
+<li><p><strong>1d_return</strong> (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mn>1</mn></msub></mrow></math> = -0.1490): Significant. For every 1% increase in today's return, next-day return is expected to decrease by 0.149%, holding all other predictors constant, which suggests a mean-reversion effect.</p>
+</li>
+<li><p><strong>5d_return</strong> (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mn>2</mn></msub></mrow></math> = -0.0003): Not significant (p = 0.985). Past-week momentum does not predict next-day returns.</p>
+</li>
+<li><p><strong>10d_volatility</strong> (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mn>3</mn></msub></mrow></math> = 0.0144): Not significant (p = 0.772). We cannot conclude that recent volatility predicts next-day returns.</p>
+</li>
+<li><p><strong>vol_change</strong> (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mn>4</mn></msub></mrow></math> = -0.0018): Not significant (p = 0.174), but shows weak evidence that volume spikes may slightly predict negative next-day returns.</p>
+</li>
+</ul>
+<h4>ANOVA Decomposition</h4>
+<p>We decompose the total variability (SST) into explained variability (SSR) and unexplained variability (SSE):</p>
+<p><span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>S</mi><mi>S</mi><mi>T</mi><mo>&#x0003D;</mo><mi>S</mi><mi>S</mi><mi>R</mi><mo>&#x0002B;</mo><mi>S</mi><mi>S</mi><mi>E</mi></mrow></math></span></p>
+<p>where:</p>
+<ul>
+<li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi><mi>S</mi><mi>T</mi><mo>&#x0003D;</mo><mo>&#x02211;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>&#x02212;</mo><mover><mrow><mi>Y</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math> — Total Sum of Squares (total variability in next-day returns)</li>
+<li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi><mi>S</mi><mi>R</mi><mo>&#x0003D;</mo><mo>&#x02211;</mo><mo stretchy="false">&#x00028;</mo><msub><mover accent="true"><mrow><mi>Y</mi></mrow><mo>&#x0005E;</mo></mover><mi>i</mi></msub><mo>&#x02212;</mo><mover><mrow><mi>Y</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math> — Regression Sum of Squares (variability explained by the model)</li>
+<li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi><mi>S</mi><mi>E</mi><mo>&#x0003D;</mo><mo>&#x02211;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>&#x02212;</mo><msub><mover accent="true"><mrow><mi>Y</mi></mrow><mo>&#x0005E;</mo></mover><mi>i</mi></msub><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math> — Error Sum of Squares (variability the model cannot explain)</li>
+</ul>
+<p>The F-statistic tests whether SSR is large enough relative to SSE:</p>
+<p><span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>F</mi><mo>&#x0003D;</mo><mfrac><mrow><mi>M</mi><mi>S</mi><mi>R</mi></mrow><mrow><mi>M</mi><mi>S</mi><mi>E</mi></mrow></mfrac><mo>&#x0003D;</mo><mfrac><mrow><mi>S</mi><mi>S</mi><mi>R</mi><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mi>p</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow><mrow><mi>S</mi><mi>S</mi><mi>E</mi><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mi>p</mi><mo stretchy="false">&#x00029;</mo></mrow></mfrac></mrow></math></span></p>
+<h4>ANOVA Explanation</h4>
+<ul>
+<li><strong>SST (Total)</strong> = 0.382: The total error when predicting with just the mean <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover><mrow><mi>Y</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover></mrow></math></li>
+<li><strong>SSR (Regression)</strong> = 0.008: The error reduced by using our model instead of the mean</li>
+<li><strong>SSE (Error)</strong> = 0.374: The error still remaining after using our model</li>
+</ul>
+<p><span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>S</mi><mi>S</mi><mi>T</mi><mo>&#x0003D;</mo><mi>S</mi><mi>S</mi><mi>R</mi><mo>&#x0002B;</mo><mi>S</mi><mi>S</mi><mi>E</mi></mrow></math></span>
+<span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mn>0.382</mn><mo>&#x0003D;</mo><mn>0.008</mn><mo>&#x0002B;</mo><mn>0.374</mn></mrow></math></span></p>
+<p>The model reduces only 2.1% of the total error (R² = SSR/SST = 0.021). However, the F-test (F = 7.988, p = 2.27e-06) confirms this reduction is statistically significant and not due to random chance.</p>
+<h3>Part 3: Partial F-test (Model Comparison)</h3>
+<p>Since only 1d_return is statistically significant in the full model, we compare it against a reduced model to test whether the other three predictors are necessary.</p>
+<p><strong>Full Model</strong>: <span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd><msub><mi>Y</mi><mi>i</mi></msub><mo>&#x0003D;</mo><msub><mi>&#x003B2;</mi><mn>0</mn></msub><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>1</mn></msub><mo stretchy="false">&#x00028;</mo><mn>1</mn><mi>d</mi><mi>&#x0005F;</mi><mi>r</mi><mi>e</mi><mi>t</mi><mi>u</mi><mi>r</mi><mi>n</mi><mo stretchy="false">&#x00029;</mo></mtd></mtr><mtr><mtd><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>2</mn></msub><mo stretchy="false">&#x00028;</mo><mn>5</mn><mi>d</mi><mi>&#x0005F;</mi><mi>r</mi><mi>e</mi><mi>t</mi><mi>u</mi><mi>r</mi><mi>n</mi><mo stretchy="false">&#x00029;</mo></mtd></mtr><mtr><mtd><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>3</mn></msub><mo stretchy="false">&#x00028;</mo><mn>10</mn><mi>d</mi><mi>&#x0005F;</mi><mi>v</mi><mi>o</mi><mi>l</mi><mi>a</mi><mi>t</mi><mi>i</mi><mi>l</mi><mi>i</mi><mi>t</mi><mi>y</mi><mo stretchy="false">&#x00029;</mo></mtd></mtr><mtr><mtd><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>4</mn></msub><mo stretchy="false">&#x00028;</mo><mi>v</mi><mi>o</mi><mi>l</mi><mi>&#x0005F;</mi><mi>c</mi><mi>h</mi><mi>a</mi><mi>n</mi><mi>g</mi><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msub><mi>&#x003B5;</mi><mi>i</mi></msub></mtd></mtr></mtable></mrow></math></span></p>
+<p><strong>Reduced Model</strong>: <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>Y</mi><mi>i</mi></msub><mo>&#x0003D;</mo><msub><mi>&#x003B2;</mi><mn>0</mn></msub><mo>&#x0002B;</mo><msub><mi>&#x003B2;</mi><mn>1</mn></msub><mo stretchy="false">&#x00028;</mo><mn>1</mn><mi>d</mi><mi>&#x0005F;</mi><mi>r</mi><mi>e</mi><mi>t</mi><mi>u</mi><mi>r</mi><mi>n</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msub><mi>&#x003B5;</mi><mi>i</mi></msub></mrow></math></p>
+<ul>
+<li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mn>0</mn></msub><mi>:</mi><msub><mi>&#x003B2;</mi><mn>2</mn></msub><mo>&#x0003D;</mo><msub><mi>&#x003B2;</mi><mn>3</mn></msub><mo>&#x0003D;</mo><msub><mi>&#x003B2;</mi><mn>4</mn></msub><mo>&#x0003D;</mo><mn>0</mn></mrow></math> (the three additional predictors are not needed)</li>
+<li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mn>1</mn></msub><mi>:</mi></mrow></math> At least one of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B2;</mi><mn>2</mn></msub><mo>&#x0002C;</mo><msub><mi>&#x003B2;</mi><mn>3</mn></msub><mo>&#x0002C;</mo><msub><mi>&#x003B2;</mi><mn>4</mn></msub><mo>&#x02260;</mo><mn>0</mn></mrow></math></li>
+</ul>
+<p><span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>F</mi><mo>&#x0003D;</mo><mfrac><mrow><mo stretchy="false">&#x00028;</mo><mi>S</mi><mi>S</mi><msub><mi>E</mi><mi>R</mi></msub><mo>&#x02212;</mo><mi>S</mi><mi>S</mi><msub><mi>E</mi><mi>F</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>q</mi></mrow><mrow><mi>S</mi><mi>S</mi><msub><mi>E</mi><mi>F</mi></msub><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><msub><mi>p</mi><mi>F</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></mfrac></mrow></math></span></p>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>q</mi><mo>&#x0003D;</mo><mn>3</mn></mrow></math> (predictors removed) and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mi>F</mi></msub><mo>&#x0003D;</mo><mn>5</mn></mrow></math> (parameters in the full model).</p>
+<p><strong>Coefficient Stability</strong>: The coefficient for 1d_return remains stable between the full model (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mn>1</mn></msub></mrow></math> = -0.1490) and the reduced model (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mn>1</mn></msub></mrow></math> = -0.1403), confirming that multicollinearity from the removed predictors had minimal impact on this estimate.</p>
+<h4>Model Comparison</h4>
+<ul>
+<li><strong>Adj. R²</strong> improves from 0.018 (full) to 0.019 (reduced), meaning the extra predictors were actually hurting the model performance.</li>
+<li><strong>AIC</strong> decreases from -8151 to -8155, favoring reduced model.</li>
+<li><strong>BIC</strong> decreases from -8125 to -8145, showing an especially strong preference for the reduced model since BIC penalizes additional parameters more heavily.</li>
+<li><strong>Conclusion</strong>: The single-predictor model with only 1d_return is preferred.</li>
+</ul>
+<h3>Part 4: VIF &amp; Residual Diagnostics</h3>
+<h4>Multicollinearity Check (VIF)</h4>
+<p>We check for multicollinearity among the predictors in our full model using the Variance Inflation Factor:</p>
+<p><span class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>V</mi><mi>I</mi><msub><mi>F</mi><mi>j</mi></msub><mo>&#x0003D;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>1</mn><mo>&#x02212;</mo><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup></mrow></mfrac></mrow></math></span></p>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup></mrow></math> is the R² from regressing predictor <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>X</mi><mi>j</mi></msub></mrow></math> on all other predictors. A VIF &gt; 10 indicates severe multicollinearity.</p>
+<h4>Residual Diagnostics</h4>
+<p>We verify the OLS assumptions by examining the residuals of our reduced model:</p>
+<ol>
+<li><strong>Residuals vs Fitted</strong>: Check for linearity and homoscedasticity (constant variance)</li>
+<li><strong>Q-Q Plot</strong>: Check for normality of residuals (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B5;</mi><mi>i</mi></msub><mi>&#x0007E;</mi><mi>N</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><msup><mi>&#x003C3;</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math>)</li>
+<li><strong>Influence Plot</strong>: Identify high-leverage points and outliers (bubble size = Cook's Distance)</li>
+<li><strong>Cook's Distance</strong>: Identify influential observations where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>D</mi><mi>i</mi></msub><mo>&#x0003E;</mo><mn>4</mn><mo>&#x0002F;</mo><mi>n</mi></mrow></math></li>
+</ol>
+<h4>VIF Results</h4>
+<p>All VIF values are close to 1 (well below the threshold of 10), indicating <strong>no multicollinearity</strong> among the predictors. Each predictor provides independent information, and the coefficient estimates are not inflated by correlated features.</p>
+<h4>Diagnostic Interpretation</h4>
+<ul>
+<li><p><strong>Q-Q Plot</strong>: The residuals deviate from the 45° line, meaning the normality assumption is not fully met. The model summary confirms this with a Kurtosis of 9.063 (normal = 3), indicating that extreme daily returns (large gains or losses) occur more frequently than a normal distribution would predict. This is a common characteristic of the stock market due to possible Black Swan events such as Covid-19 crash or 2025 tariffs selloff.</p>
+</li>
+<li><p><strong>Residuals vs Fitted</strong>: No obvious pattern, supporting linearity assumption.</p>
+</li>
+<li><p><strong>Leverage vs Residuals²</strong>: Most points cluster near the origin. A few extreme points (likely due to extreme market events such as the 2020 COVID crash or 2025 tariff-driven selloff) have high leverage and large residuals.</p>
+</li>
+<li><p><strong>Cook's Distance</strong>: One observation has a Cook's Distance of approximately 0.5, far exceeding the 4/n = 0.0027 threshold. This means if we removed this single data point, our regression coefficients would change significantly. This influential point is likely an extreme market day with an unusually large price swing, most likely due to Black Swan events.</p>
+</li>
+</ul>
+<h3>Conclusion</h3>
+<p><strong>Key Findings</strong>:</p>
+<ul>
+<li><p>The overall F-test (F = 7.988, p = 2.27e-06) confirmed that the full model is statistically significant, meaning at least one predictor has real predictive power.</p>
+</li>
+<li><p>Among the four predictors, only <strong>1d_return</strong> was statistically significant (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mn>1</mn></msub></mrow></math> = -0.149, p &lt; 0.001), suggesting a <strong>mean-reversion effect</strong> — For every 1% increase in today's return, next-day return is expected to <strong>decrease</strong> by 0.149%, holding all other predictors constant.</p>
+</li>
+<li><p>The Partial F-test (F = 0.654, p = 0.580) confirmed that the other three predictors (5d_return, 10d_volatility, vol_change) do not significantly improve the model.</p>
+</li>
+<li><p>The <strong>reduced model</strong> with only 1d_return outperformed the full model across every metric: higher Adj. R² (0.019 vs 0.018), lower AIC (-8155 vs -8151), and lower BIC (-8145 vs -8125). The coefficient for 1d_return remained stable between the full model (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mn>1</mn></msub></mrow></math> = -0.149) and the reduced model (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mn>1</mn></msub></mrow></math> = -0.140), confirming the robustness of this estimate.</p>
+</li>
+<li><p>R² = 0.020 for the reduced model, meaning it explains 2.0% of the variance in next-day returns — nearly identical to the full model's 2.1%. This is expected in financial markets where daily returns are dominated by unpredictable noise such as news, earnings, and political events.</p>
+</li>
+<li><p>VIF values were all close to 1, confirming no multicollinearity issues in the full model.</p>
+</li>
+<li><p>Residual diagnostics revealed heavy tails (Kurtosis = 9.063), which is typical for financial data due to extreme market events such as the 2020 COVID crash and 2025 tariffs selloff. The linearity and constant variance assumptions appear reasonable.</p>
+</li>
+</ul>
+<p><strong>Limitations</strong>:</p>
+<ul>
+<li><p>The model uses only price and volume-based features. Incorporating fundamental data (earnings, economic indicators) or sentiment data (news, social media) could improve predictive power.</p>
+</li>
+<li><p>The normality assumption is violated due to heavy tails, which may affect the reliability of confidence intervals and p-values.</p>
+</li>
+<li><p>Past patterns do not guarantee future performance — the mean-reversion effect observed here may weaken or disappear over time.</p>
+</li>
+</ul>
+<h4>Answer to Research Question</h4>
+<p>The data provides evidence <strong>against</strong> the strong form of the Efficient Market Hypothesis and <strong>in favor of</strong> a weak mean-reversion effect in QQQ's daily returns.</p>
+<p>My analysis found that today's daily return (1d_return) is a statistically significant predictor of next-day returns (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x003B2;</mi></mrow><mo>&#x0005E;</mo></mover><mn>1</mn></msub></mrow></math> = -0.140, p &lt; 0.001). The negative coefficient indicates that when QQQ rises today, it tends to fall slightly the next day, and vice versa. This is consistent with the mean-reversion theory.</p>
+<p>However, the predictive power is very limited (R² = 0.020), meaning the model only explains 2% of the QQQ behavior. The other three predictors — 5-day momentum, 10-day volatility, and volume change — showed no significant predictive power, and the Partial F-test confirmed they are unnecessary.</p>
+<p>In summary: <strong>yes, there is a statistically significant pattern, but it is far too weak to serve as a standalone trading strategy.</strong> The stock market is determined not only by the candlestick chart, but also by real-world news, political events, earnings reports, and many other factors, which is extremely difficult to predict.</p>
+    </details>
   </section>
 
 </main>
@@ -340,5 +1370,23 @@ print(refit.params['1d_return'], refit.rsquared)</code></pre>
 <a class="to-top" href="#top" aria-label="Back to top">↑</a>
 <script src="../site.js"></script>
 
+<script>
+(() => {
+  const toggle = document.querySelector(".study-index button");
+  const cells = [...document.querySelectorAll(".notebook-cell")];
+  const allOpen = () => cells.every(cell => cell.open);
+  function update() {
+    toggle.textContent = (allOpen() ? "Hide" : "Show") + " all " + cells.length + " Python cells";
+  }
+  toggle.hidden = false;
+  toggle.addEventListener("click", () => {
+    const expand = !allOpen();
+    cells.forEach(cell => { cell.open = expand; });
+    update();
+  });
+  cells.forEach(cell => cell.addEventListener("toggle", update));
+  update();
+})();
+</script>
 </body>
 </html>

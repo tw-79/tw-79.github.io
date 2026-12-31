@@ -76,3 +76,77 @@
 }
 .returns .plot span, .returns time { white-space: nowrap; }
 .qqq td:not(:first-child) { white-space: nowrap; padding-left: .55rem; }
+
+/* Full notebook */
+.qqq .case-head h1 { margin-bottom: .35rem; }
+.qqq .byline { color: var(--muted); font-size: .96rem; margin: 0 0 1rem; }
+.study-index {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: .4rem 1.05rem; padding: 1rem 0; border-block: 1px solid var(--line);
+  font-size: 1rem; font-weight: 600;
+}
+.study-index button { font: inherit; color: var(--accent); padding: .35rem 0; background: none; border: 0; cursor: pointer; }
+.study-index button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.qqq section { line-height: 1.55; }
+.qqq section p { margin: .85rem 0 1rem; }
+.qqq section h2 { text-wrap: balance; }
+.qqq section details + details { border-top: 0; }
+.qqq section details[open] > summary { color: var(--strong); }
+.qqq section summary { padding-block: .8rem; font-weight: 600; }
+.qqq section pre { margin: 0 0 1rem; line-height: 1.55; }
+.qqq section .file { margin: 1.2rem 0 .6rem; }
+.qqq .output { font-size: .8rem; }
+.qqq .variables td:last-child, .qqq .variables th:last-child { white-space: normal; text-align: left; }
+.qqq .variables code { font-weight: 500; color: var(--link); }
+.qqq .focus-row td { color: var(--accent); font-weight: 600; }
+.qqq table { font-variant-numeric: tabular-nums; }
+.qqq .partition { margin-block: 1.5rem; }
+.error-bar { background: var(--line); border-radius: 3px; height: .85rem; overflow: hidden; }
+.error-bar::before { content: ""; display: block; height: 100%; width: 2.1%; background: var(--accent); }
+.partition figcaption { display: flex; justify-content: space-between; font-size: .98rem; }
+.partition b { color: var(--accent); }
+.qqq .equation {
+  display: block; color: var(--strong); font-size: 1.16rem;
+  padding: .75rem .15rem; margin: .65rem 0; overflow-x: auto;
+}
+.qqq .equation + .equation { margin-top: -.75rem; }
+.qqq math[display="block"] { width: max-content; margin: auto; }
+.qqq .diagnostic-plots { max-width: none; }
+.plot-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.2rem; margin: 1.5rem auto; }
+.plot-grid figure { margin: 0; padding: 1.15rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.plot-grid h3 { margin: 0 0 .8rem; }
+.plot-grid svg { width: 100%; display: block; }
+.plot-grid text { font: 12px var(--mono); fill: var(--muted); }
+.plot-grid .rule { stroke: var(--line); }
+.plot-grid .guide { stroke: var(--accent); stroke-dasharray: 4 3; stroke-width: 1.5; }
+.plot-grid .cloud, .plot-grid .stems { fill: none; stroke: var(--link); stroke-width: 3.5; stroke-linecap: round; opacity: .7; }
+.plot-grid .stems { stroke-width: 1.6; opacity: .95; }
+.plot-grid circle, .plot-grid .spike { fill: var(--accent); }
+.plot-grid figcaption, .saved-plots figcaption { font-size: 1rem; line-height: 1.45; }
+.qqq .original-notes { font-size: 1rem; }
+.qqq .original-notes h3 { margin: 2rem 0 .6rem; font-size: 1.22rem; }
+.qqq .original-notes h4 { margin: 1.2rem 0 .5rem; color: var(--strong); }
+.qqq .original-notes li { margin: .55rem 0; }
+.qqq .original-notes :is(ul,ol) { padding-left: 1.4rem; }
+.qqq .original-notes .equation { font-size: 1rem; }
+@media (max-width: 48rem) {
+  .plot-grid { grid-template-columns: minmax(0,1fr); }
+  .plot-grid figure { padding: .9rem; }
+  .study-index { justify-content: start; gap: .4rem 1.1rem; }
+  .study-index a { padding-block: .18rem; }
+}
+@media (max-width: 32rem) {
+  .qqq section td { font-size: .94rem; padding-right: 0; }
+  .qqq section th { font-size: .64rem; letter-spacing: 0; padding-right: 0; }
+  .qqq .variables td:first-child { width: 39%; }
+  .qqq .variables code { font-size: clamp(.72rem, 3.1vw, .87rem); }
+  .qqq .equation { font-size: 1rem; }
+  .qqq section pre { font-size: .8rem; }
+  .plot-grid text { font-size: 14px; }
+  .qqq .partition figcaption { font-size: .88rem; }
+}
+@media (max-width: 23rem) {
+  .qqq section td { font-size: .845rem; }
+  .qqq section td:not(:first-child) { padding-left: .3rem; }
+  .qqq section th { font-size: .6rem; }
+}
