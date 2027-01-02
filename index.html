@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thomas Wang · Full-stack software engineer · AI search and market data</title>
-<meta name="description" content="Thomas Wang, full-stack software engineer and UC Davis data science student, class of 2027. AI platform internship, multilingual search and market data projects.">
+<title>Thomas Wang · Full-Stack Engineer · AI, RAG &amp; Market Analytics</title>
+<meta name="description" content="Thomas Wang, full-stack engineer focused on AI, RAG and market analytics. UC Davis data science student with a minor in accounting, class of 2027.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Lora:ital,wght@1,500;1,600&display=swap">
@@ -12,9 +12,7 @@
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <style>
 .wrap { max-width:70rem }
-.bar { padding-block:.65rem; flex-wrap:nowrap }
-.bar .name { display:flex; align-items:center; min-height:44px; min-width:44px; font-size:1.65rem; letter-spacing:-.08em }
-.name span { color:var(--accent) }
+.bar { padding-block:.65rem; flex-wrap:nowrap; justify-content:flex-end }
 .links { gap:1.6rem }
 .links a { min-width:44px; text-align:center; font-weight:600 }
 .links .sep { padding-left:.7rem }
@@ -23,20 +21,31 @@
 .print:hover, .links a:hover { color:var(--accent); text-decoration:none }
 .links a:active, button:active, .site-foot a:active { opacity:.75 }
 .print-contact, .site-foot .print { display:none }
-.profile { display:grid; grid-template-columns:1.06fr 1fr; align-items:center; gap:4%; padding:clamp(2.5rem,4.2vw,4rem) 0; border-bottom:1px solid var(--line) }
-.profile h1 { margin:0; color:var(--strong); font:italic 600 clamp(3rem,6.15vw,4.85rem)/1.14 var(--serif); letter-spacing:-.048em }
-.role { margin:.65rem 0 1rem; color:var(--accent); font:italic 500 clamp(1.28rem,2.2vw,1.65rem)/1.32 var(--serif); letter-spacing:-.015em }
-.summary { margin:0; max-width:25rem; text-wrap:pretty; font-size:1.22rem; line-height:1.52 }
-.background { border-left:1px solid var(--line); padding-left:clamp(1.75rem,3.5vw,3rem) }
-.background section { padding:0 }
-.background section + section { margin-top:1.35rem; border-top:1px solid var(--line); padding-top:1.25rem }
-.background h2 { margin:0 0 .4rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:.4rem; font:500 .75rem/1.4 var(--mono); color:var(--muted); letter-spacing:.105em; text-transform:uppercase }
-.background h2 span { text-transform:none; letter-spacing:0; font-size:.8125rem }
-.background h3 { color:var(--strong); font:700 1.3rem/1.3 var(--sans); margin:0 }
-.background h3 span { font-weight:400 }
-.background p { margin:.35rem 0 0; line-height:1.5; text-wrap:pretty }
-.background a { font-weight:600; text-decoration:underline; text-underline-offset:3px }
-.background a:hover { color:var(--accent) }
+.profile { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:clamp(2rem,4.5vw,4rem); padding:clamp(2.5rem,4.2vw,3.75rem) 0; border-bottom:1px solid var(--line) }
+.profile h1 { margin:0; color:var(--strong); font:italic 600 clamp(3rem,6.15vw,4.85rem)/1.12 var(--serif); letter-spacing:-.048em }
+.role { margin:.65rem 0 1rem; max-width:36rem; color:var(--accent); font:italic 500 clamp(1.18rem,1.95vw,1.5rem)/1.34 var(--serif); letter-spacing:-.015em }
+.role span { display:inline-block }
+.summary { margin:0; max-width:33rem; text-wrap:pretty; font-size:1.2rem; line-height:1.52 }
+.edu-inline { margin-top:1.35rem; padding:1.1rem 0 0; border-top:1px solid var(--line); max-width:34.5rem; display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:.25rem 1rem }
+.edu-school { color:var(--strong); font:400 1.2rem/1.35 var(--sans); margin:0 }
+.edu-school strong { font-weight:700 }
+.edu-year { margin:0; font:500 .8125rem/1.4 var(--mono); color:var(--muted) }
+.minor::before { content:"· " }
+@media screen and (max-width:34rem) {
+  .edu-inline { flex-direction:column; align-items:flex-start; gap:.2rem }
+  .minor { display:block; font-size:1.05rem; margin-top:.18rem; color:var(--text) }
+  .minor::before { content:none }
+}
+.photo-slot { width:clamp(12rem,19vw,15rem); aspect-ratio:4/5; border-radius:.75rem; background:var(--panel); border:1px dashed var(--line); display:grid; place-items:center; overflow:hidden; justify-self:end }
+.photo-slot span { font:500 .75rem/1.4 var(--mono); color:var(--muted); letter-spacing:.12em; text-transform:uppercase }
+.photo-slot img { width:100%; height:100%; object-fit:cover; display:block }
+.photo-slot:has(img) { border-style:solid }
+.strengths { padding:1.6rem 0 1.75rem; border-bottom:1px solid var(--line) }
+.strengths-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.5rem 2.25rem }
+.strength-col + .strength-col { border-left:1px solid var(--line); padding-left:2.25rem }
+.strength-kicker { margin:0 0 .35rem; font:500 .75rem/1.4 var(--mono); color:var(--muted); letter-spacing:.105em; text-transform:uppercase }
+.strength-col h3 { margin:0; color:var(--strong); font:700 1.16rem/1.3 var(--sans) }
+.strength-col p { margin:.38rem 0 0; font-size:.98rem; line-height:1.5; color:var(--text); text-wrap:pretty }
 #projects { padding-top:2rem }
 #projects h2 { font-size:2.1rem; letter-spacing:-.025em; display:flex; align-items:baseline; gap:.65rem }
 #projects small { margin:0; letter-spacing:0; font-size:.875rem }
@@ -52,9 +61,8 @@
 .pcard .meta span + span { text-wrap:balance }
 .pcard h3 a { scroll-margin-top:1rem }
 @media (min-width:46rem) and (max-width:52rem) {
-  .profile { grid-template-columns:1fr 1.12fr; gap:4% }
-  .profile h1 { font-size:6.15vw }
-  .background { border-top:0; padding:0 0 0 1.5rem; border-left:1px solid var(--line) }
+  .profile h1 { font-size:5.8vw }
+  .photo-slot { width:11.25rem }
 }
 .site-foot { margin-top:3rem }
 .site-foot .wrap { display:flex; gap:.5rem 2rem; align-items:center; flex-wrap:wrap }
@@ -62,13 +70,13 @@
 .site-foot a { display:flex; align-items:center; min-height:44px; color:var(--text) }
 .site-foot a:hover { color:var(--accent) }
 @media (max-width:45.99rem) {
-  .profile { grid-template-columns:1fr; gap:1.8rem; padding:2.25rem 0 1.75rem }
+  .profile { grid-template-columns:1fr; gap:1.4rem; padding:2.1rem 0 1.75rem }
   .profile h1 { font-size:clamp(2.45rem,11.7vw,4rem) }
-  .summary { max-width:30rem; font-size:1.13rem }
+  .summary, .edu-inline { max-width:32rem }
+  .summary { font-size:1.13rem }
   .role { margin:.55rem 0 .75rem }
-  .background { border-left:0; border-top:1px solid var(--line); padding:1.35rem 0 0 }
-  .background section + section { margin-top:1.15rem; padding-top:1.15rem }
-  .background p { max-width:34rem }
+  .edu-inline { margin-top:1.15rem; padding-top:1.05rem }
+  .photo-slot { width:9rem; justify-self:start }
 }
 @media (max-width:52rem) {
   .links { gap:1rem }
@@ -79,14 +87,19 @@
   .bar nav { width:auto }
   html { scroll-padding-top:5rem }
 }
+@media (max-width:56rem) {
+  .strengths-grid { grid-template-columns:1fr; gap:1.15rem }
+  .strength-col + .strength-col { border-left:0; padding-left:0; border-top:1px solid var(--line); padding-top:1.1rem }
+}
 @media (max-width:38rem) {
-  .bar { padding-block:.4rem; gap:.5rem }
+  .bar { padding-block:.4rem; gap:.5rem; justify-content:space-between }
+  .bar nav { width:100% }
   .links { gap:.5rem; font-size:.94rem }
   .bar { flex-wrap:wrap }
   .links li:first-child { display:none }
   .links .theme-btn { padding:.75rem; min-height:44px; min-width:44px }
-  .bar .name { min-width:44px; font-size:1.4rem }
   .profile { padding-top:1.8rem; gap:1.5rem }
+  .strengths { padding:1.35rem 0 1.45rem }
   #projects { padding-top:1.5rem }
   #projects h2 { font-size:1.85rem; margin-bottom:1rem }
   .site-foot { margin-top:2rem; padding:1.1rem 0 }
@@ -96,29 +109,36 @@
 @media (max-width:22.75rem) { .site-head { position:static } .links .print-item { display:none } .site-foot .print { display:flex } }
 @media (max-width:19.9rem) { .bar nav { width:100% } }
 @media (max-height:30rem) { .site-head { position:static } }
-@page { margin:.48in }
+@page { margin:.44in }
 @media print {
   :root, :root[data-theme] { color-scheme:light; --text:#202020; --strong:#000; --accent:#942f36; --muted:#444; --line:#bbb; --link:#174d86 }
-  .site-head, .site-foot, .shot, .skip, .pcard h3 svg, #projects small { display:none }
-  body, .pcard { background:white; font:10.5pt/1.3 Arial,sans-serif }
+  .site-head, .site-foot, .shot, .skip, .pcard h3 svg, #projects small, .strength-kicker, .photo-slot { display:none }
+  body, .pcard { background:white; font:10pt/1.28 Arial,sans-serif }
   .wrap { max-width:none; padding:0 }
-  .profile, .background, .cards, .pcard { display:block; padding:0; border:0; box-shadow:none; border-radius:0; overflow:visible }
-  .profile h1 { font-size:26pt }
-  .role { font:600 12pt/1.3 Arial,sans-serif; margin:3pt 0 }
+  .profile, .edu-inline, .strengths, .strengths-grid, .cards, .pcard { display:block; padding:0; border:0; box-shadow:none; border-radius:0; overflow:visible; max-width:none }
+  .profile h1 { font-size:24pt }
+  .role { font:600 11.5pt/1.25 Arial,sans-serif; margin:2pt 0; max-width:none }
   .summary { display:none }
-  .print-contact { display:block; font-size:9.5pt; margin-bottom:10pt }
-  .background section, .background section + section, #projects { border-top:1px solid var(--line); margin-top:9pt; padding-top:6pt }
-  .background h2, #projects h2 { font:700 10pt/1.2 Arial,sans-serif; letter-spacing:.08em; color:var(--accent); margin:0 0 3pt; text-transform:uppercase }
-  .background h2 span { font:normal 10pt Arial,sans-serif; color:var(--text) }
-  .background h3, .pcard h3 { font:700 11.5pt/1.2 Arial,sans-serif; padding:0 }
-  .background p, .pcard .desc { padding:0; margin:3pt 0; font:10.5pt/1.35 Arial,sans-serif; max-width:none }
-  .pcard { break-inside:avoid; margin:11pt 0 0 }
+  .print-contact { display:block; font-size:9.2pt; margin-bottom:8pt }
+  .edu-inline { border-top:1px solid var(--line); margin-top:7pt; padding-top:5pt; display:flex; justify-content:space-between; align-items:baseline }
+  .strengths, #projects { border-top:1px solid var(--line); margin-top:7pt; padding-top:5pt }
+  .strengths .sr-only, #projects h2 { position:static; width:auto; height:auto; margin:0 0 3pt; clip:auto; overflow:visible; white-space:normal; font:700 9.5pt/1.2 Arial,sans-serif; letter-spacing:.08em; color:var(--accent); text-transform:uppercase; display:block }
+  .edu-year { font:normal 9.5pt Arial,sans-serif; color:var(--text) }
+  .strength-col + .strength-col { border:0; padding:0; margin-top:2.5pt }
+  .strength-col h3 { display:inline; font:700 9.8pt/1.25 Arial,sans-serif }
+  .strength-col h3::after { content:": " }
+  .strength-col p { display:inline; margin:0; font:9.6pt/1.28 Arial,sans-serif }
+  .edu-school, .pcard h3 { font:700 11pt/1.2 Arial,sans-serif; padding:0 }
+  .edu-school span { font-weight:400 }
+  .pcard .desc { padding:0; margin:2.5pt 0; font:10pt/1.3 Arial,sans-serif; max-width:none }
+  .pcard { break-inside:avoid; margin:8.5pt 0 0 }
   .pcard h3 a { display:inline; color:var(--link); text-decoration:underline; text-underline-offset:2px }
   .pcard h3 a::after { display:none }
-  .pcard .meta { display:block; font:9pt/1.3 Arial,sans-serif; border:0; padding:0; margin:0 }
+  .pcard .meta { display:block; font:8.8pt/1.28 Arial,sans-serif; border:0; padding:0; margin:0 }
   .pcard .meta span { display:inline }
   .pcard .meta span+span::before { content:"  /  "; white-space:pre }
 }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0 }
 </style>
 </head>
 <body id="top">
@@ -126,7 +146,6 @@
 
 <header class="site-head">
   <div class="wrap bar">
-    <a class="name" href="#top" aria-label="Thomas Wang, back to top">TW<span>.</span></a>
     <nav aria-label="Main"><ul class="links">
       <li><a href="#projects">Projects</a></li>
       <li><a href="https://github.com/tw-79">GitHub</a></li>
@@ -148,7 +167,7 @@
   <div class="profile">
     <div class="identity">
       <h1>Thomas Wang</h1>
-      <p class="role">Full-stack software engineer</p>
+      <p class="role">Full-Stack Engineer · <span>AI, RAG &amp; Market Analytics</span></p>
       <p class="summary">I build AI search tools that link answers to their sources. I also run the market data platform I use every trading day.</p>
       <div class="print-contact">
         <a href="mailto:twan92537@gmail.com">twan92537@gmail.com</a> ·
@@ -156,19 +175,38 @@
         <a href="https://www.linkedin.com/in/ThomasWang379">linkedin.com/in/ThomasWang379</a> ·
         <a href="https://tw-79.github.io/">tw-79.github.io</a>
       </div>
+      <div class="edu-inline">
+        <p class="edu-school"><strong>UC Davis</strong> <span>· Data Science</span> <span class="minor">Minor in Accounting</span></p>
+        <p class="edu-year">Class of 2027</p>
+      </div>
     </div>
-    <div class="background">
-      <section aria-labelledby="experience">
-        <h2 id="experience">Experience <span>Summer 2026</span></h2>
-        <h3>AI platform internship</h3>
-        <p>I was one of three engineers on <a href="https://tw-79.github.io/projects/alchemist.html">Alchemist</a>, a grocery retailer’s internal AI assistant. I built a search tool that helps developers see which services a new feature would affect.</p>
-      </section>
-      <section aria-labelledby="education">
-        <h2 id="education">Education <span>Class of 2027</span></h2>
-        <h3>UC Davis <span>· Data Science</span></h3>
-      </section>
+    <!-- Photo spot. When ready, save your portrait as assets/photo.jpg and replace <span>Photo</span> with:
+         <img src="assets/photo.jpg" alt="Thomas Wang" width="800" height="1000"> -->
+    <div class="photo-slot" aria-label="Portrait placeholder">
+      <span>Photo</span>
     </div>
   </div>
+
+  <section class="strengths" aria-labelledby="strengths-heading">
+    <h2 id="strengths-heading" class="sr-only">Technical strengths</h2>
+    <div class="strengths-grid">
+      <div class="strength-col">
+        <p class="strength-kicker">AI &amp; search</p>
+        <h3>RAG and LLM tool calling</h3>
+        <p>I combine SQLite FTS5 keyword search with local Ollama and E5 embeddings using Reciprocal Rank Fusion. For answers, I wire Claude and OpenAI streaming APIs to read-only tools.</p>
+      </div>
+      <div class="strength-col">
+        <p class="strength-kicker">Full-stack</p>
+        <h3>Python, JavaScript and Swift</h3>
+        <p>I build FastAPI and SQLite backends that run slow jobs in separate worker processes. On the client side, I ship shared Firefox and Chrome extensions and an offline-tolerant Apple Watch cellular app.</p>
+      </div>
+      <div class="strength-col">
+        <p class="strength-kicker">Data &amp; markets</p>
+        <h3>Market data and regression</h3>
+        <p>I maintain ~41,000 point-in-time daily records across 88 tickers for market scans and backtesting, evaluate OLS models in statsmodels, and check data pipelines and transcript quotes in code.</p>
+      </div>
+    </div>
+  </section>
 
   <section id="projects">
     <h2 class="sec-title">Projects <small>6</small></h2>
